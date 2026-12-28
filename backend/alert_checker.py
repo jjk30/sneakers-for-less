@@ -74,9 +74,9 @@ def _first_name(user_item):
     """First name to greet this user by, or None if no name is stored.
 
     Reads defensively from the user record: today no name field exists on the
-    sneakers-for-less-users table (register_user stores only email/password/
-    role/favorites/priceAlerts/created_at), so this returns None and the email
-    falls back to a generic greeting. It's written to pick up a stored name
+    sneakers-for-less-users table (the API stores only favorites, priceAlerts and
+    emailNotifications per email), so this returns None and the email falls back
+    to a generic greeting. It's written to pick up a stored name
     automatically if/when name-capture is added, without further changes here.
     """
     for field in ("firstName", "displayName", "fullName", "name", "given_name"):

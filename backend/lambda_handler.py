@@ -1,8 +1,6 @@
 import os
 import json
 import boto3
-import hashlib
-import secrets
 import time
 from urllib.parse import quote_plus
 from decimal import Decimal
@@ -99,19 +97,6 @@ def get_store_url(store_name, product_name):
     if store_name in STORE_URLS:
         return STORE_URLS[store_name](product_name)
     return f"https://www.google.com/search?q={quote_plus(store_name + ' ' + product_name)}"
-
-# ============================================
-# PASSWORD HASHING
-# ============================================
-def hash_password(password, salt=None):
-    if salt is None:
-        salt = secrets.token_hex(16)
-    hashed = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), 100000)
-    return salt, hashed.hex()
-
-def verify_password(password, salt, hashed):
-    _, new_hash = hash_password(password, salt)
-    return new_hash == hashed
 
 # ============================================
 # OPTIMIZED SEARCH (uses cached data)
@@ -316,40 +301,6 @@ def delete_product(product_id):
 # ============================================
 # USER FUNCTIONS
 # ============================================
-def register_user(email, password):
-    try:
-        response = users_table.get_item(Key={'email': email.lower()})
-        if 'Item' in response:
-            return False, "Email already registered"
-        
-        salt, hashed = hash_password(password)
-        users_table.put_item(Item={
-            'email': email.lower(),
-            'password_hash': hashed,
-            'salt': salt,
-            'role': 'user',
-            'favorites': '[]',
-            'priceAlerts': '[]',
-            'created_at': int(time.time())
-        })
-        return True, "Registration successful"
-    except Exception as e:
-        return False, str(e)
-
-def login_user(email, password):
-    try:
-        response = users_table.get_item(Key={'email': email.lower()})
-        if 'Item' not in response:
-            return False, "Invalid email or password"
-        
-        user = response['Item']
-        if verify_password(password, user['salt'], user['password_hash']):
-            return True, {"email": email.lower(), "role": user.get('role', 'user')}
-        else:
-            return False, "Invalid email or password"
-    except Exception as e:
-        return False, str(e)
-
 def get_user_data(email):
     try:
         response = users_table.get_item(Key={'email': email.lower()})
@@ -558,42 +509,6 @@ def handler(event, context):
                     'deals': deals
                 })
             }
-        
-        # ============================================
-        # AUTH - Register
-        # ============================================
-        if path == '/api/auth/register' and http_method == 'POST':
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            email = data.get('email', '').strip()
-            password = data.get('password', '')
-            
-            if not email or not password:
-                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'Email and password required'})}
-            if len(password) < 6:
-                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'Password must be at least 6 characters'})}
-            
-            success, message = register_user(email, password)
-            if success:
-                return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True, 'message': message})}
-            return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': message})}
-        
-        # ============================================
-        # AUTH - Login
-        # ============================================
-        if path == '/api/auth/login' and http_method == 'POST':
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            email = data.get('email', '').strip()
-            password = data.get('password', '')
-            
-            if not email or not password:
-                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'Email and password required'})}
-            
-            success, result = login_user(email, password)
-            if success:
-                return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True, 'user': result})}
-            return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': result})}
         
         # ============================================
         # USER DATA
