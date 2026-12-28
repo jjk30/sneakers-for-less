@@ -362,6 +362,10 @@ def get_verified_email(event):
 # ============================================
 # MAIN HANDLER
 # ============================================
+ALLOWED_ORIGIN = 'https://www.sneakersforless.org'
+# The only responses a browser or proxy may cache: public catalog data.
+PRODUCT_ROUTES = {'/api/search', '/api/products', '/api/deals'}
+
 def handler(event, context):
     path = event.get('rawPath') or event.get('path') or '/'
     http_method = event.get('requestContext', {}).get('http', {}).get('method') or event.get('httpMethod', 'GET')
@@ -369,10 +373,12 @@ def handler(event, context):
     
     headers = {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Cache-Control': 'public, max-age=60'  # Browser caching hint
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        # Private unless the route is known to be the same for everyone, so
+        # /api/user/* (and anything added later) is never cached by default.
+        'Cache-Control': 'public, max-age=60' if path in PRODUCT_ROUTES else 'private, no-store'
     }
     
     if http_method == 'OPTIONS':
