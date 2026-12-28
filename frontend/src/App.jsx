@@ -6,6 +6,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithPopup,
   GoogleAuthProvider,
   signOut
@@ -264,8 +265,10 @@ function App() {
   const [authPassword, setAuthPassword] = useState('')
   const [authConfirm, setAuthConfirm] = useState('')
   const [authError, setAuthError] = useState('')
-  const [authSuccess, setAuthSuccess] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
+  // The API rejects unverified emails, so the banner stays up until they verify.
+  const [needsVerification, setNeedsVerification] = useState(false)
+  const [verifyStatus, setVerifyStatus] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   
@@ -311,7 +314,7 @@ function App() {
     if (savedUser) {
       const userData = JSON.parse(savedUser)
       setUser(userData)
-      loadUserData(userData.email)
+      loadUserData()
     }
     if (!historyInitialized) {
       if (initialRoute && initialRoute.type === 'account') {
@@ -356,11 +359,15 @@ function App() {
         }
         setUser(userData)
         localStorage.setItem('sneakersUser', JSON.stringify(userData))
-        loadUserData(userData.email)
+        setNeedsVerification(!firebaseUser.emailVerified)
         setShowAuthModal(false)
         resetAuthForm()
+        await refreshStaleToken(firebaseUser)
+        loadUserData()
       } else {
         setUser(null)
+        setNeedsVerification(false)
+        setVerifyStatus('')
         localStorage.removeItem('sneakersUser')
       }
     })
@@ -385,10 +392,10 @@ function App() {
     } catch (e) { console.error('Failed to fetch catalog:', e) }
   }
 
-  const loadUserData = async (email) => {
+  const loadUserData = async () => {
     try {
       const token = await auth.currentUser?.getIdToken()
-      const res = await fetch(`${API_URL}/api/user/data?email=${encodeURIComponent(email)}`, { headers: { Authorization: `Bearer ${token}` } })
+      const res = await fetch(`${API_URL}/api/user/data`, { headers: { Authorization: `Bearer ${token}` } })
       if (res.ok) { const data = await res.json(); setFavorites(data.favorites || []); setPriceAlerts(data.priceAlerts || []); setEmailNotifications(data.emailNotifications !== false) }
     } catch (e) { console.error('Failed to load user data:', e) }
   }
@@ -496,9 +503,39 @@ function App() {
     if (authPassword.length < 6) { setAuthError('Password must be 6+ characters'); return }
     if (authPassword !== authConfirm) { setAuthError('Passwords do not match'); return }
     setAuthLoading(true); setAuthError('')
-    try { await createUserWithEmailAndPassword(auth, authEmail, authPassword); setAuthSuccess('Account created!') }
+    try {
+      const { user: newUser } = await createUserWithEmailAndPassword(auth, authEmail, authPassword)
+      await sendVerification(newUser)
+    }
     catch (e) { setAuthError(e?.message || 'Registration failed') }
     finally { setAuthLoading(false) }
+  }
+
+  const sendVerification = async (firebaseUser) => {
+    try { await sendEmailVerification(firebaseUser); setVerifyStatus(`We sent a verification link to ${firebaseUser.email}.`) }
+    catch (e) { console.error('Failed to send verification email:', e); setVerifyStatus('We could not send the verification email. Please try again in a few minutes.') }
+  }
+
+  // A cached ID token keeps saying "unverified" for up to an hour after the user
+  // clicks the link, and the API would keep rejecting it. Swap it for a new one.
+  const refreshStaleToken = async (firebaseUser) => {
+    if (!firebaseUser.emailVerified) return
+    try {
+      const { claims } = await firebaseUser.getIdTokenResult()
+      if (!claims.email_verified) await firebaseUser.getIdToken(true)
+    } catch (e) { console.error('Failed to refresh token:', e) }
+  }
+
+  const checkVerified = async () => {
+    const firebaseUser = auth.currentUser
+    if (!firebaseUser) return
+    try {
+      await firebaseUser.reload()
+      if (!firebaseUser.emailVerified) { setVerifyStatus('Not verified yet. Click the link in the email, then try again.'); return }
+      await refreshStaleToken(firebaseUser)
+      setNeedsVerification(false); setVerifyStatus('')
+      loadUserData()
+    } catch (e) { console.error('Failed to check verification:', e); setVerifyStatus('We could not check that right now. Please try again.') }
   }
 
   const handleLogout = async () => {
@@ -548,7 +585,7 @@ function App() {
   useEffect(() => { if (searchMenuOpen) searchInputRef.current?.focus() }, [searchMenuOpen])
 
   const resetAuthForm = () => {
-    setAuthEmail(''); setAuthPassword(''); setAuthConfirm(''); setAuthError(''); setAuthSuccess('')
+    setAuthEmail(''); setAuthPassword(''); setAuthConfirm(''); setAuthError('')
     setShowPassword(false); setShowConfirmPassword(false)
   }
 
@@ -824,6 +861,16 @@ function App() {
         </div>
       </header>
 
+      {user && needsVerification && (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-orange-500/30 bg-orange-500/10 px-6 py-3 text-center text-sm text-[#f4f4f5]">
+          <span><strong className="font-medium text-orange-500">Check your inbox.</strong> {verifyStatus || `Verify ${user.email} with the link in our email, or resend it.`} Favorites and price alerts won't be saved until you verify.</span>
+          <span className="flex gap-4">
+            <button type="button" onClick={checkVerified} className="cursor-pointer font-medium text-orange-500 hover:underline">I've verified</button>
+            <button type="button" onClick={() => auth.currentUser && sendVerification(auth.currentUser)} className="cursor-pointer text-[#8a8a8f] hover:underline">Resend email</button>
+          </span>
+        </div>
+      )}
+
       {signingOut && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-black/70 backdrop-blur-sm" role="status" aria-live="polite">
           {signOutDone ? (
@@ -907,7 +954,6 @@ function App() {
             )}
 
             {authError && <p className="auth-error">{authError}</p>}
-            {authSuccess && <p className="auth-success">{authSuccess}</p>}
 
             <button className="auth-submit" onClick={authMode === 'login' ? handleLogin : handleRegister} disabled={authLoading}>
               {authLoading ? 'Please wait...' : (authMode === 'login' ? 'Login' : 'Create Account')}

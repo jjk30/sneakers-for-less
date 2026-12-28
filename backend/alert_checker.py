@@ -31,6 +31,7 @@ Local dry-run (safe; never touches prod or SES):
     /opt/anaconda3/bin/python3 backend/alert_checker.py
 """
 import os
+import html
 import json
 import logging
 import urllib.parse
@@ -74,9 +75,9 @@ def _first_name(user_item):
     """First name to greet this user by, or None if no name is stored.
 
     Reads defensively from the user record: today no name field exists on the
-    sneakers-for-less-users table (register_user stores only email/password/
-    role/favorites/priceAlerts/created_at), so this returns None and the email
-    falls back to a generic greeting. It's written to pick up a stored name
+    sneakers-for-less-users table (the API stores only favorites, priceAlerts and
+    emailNotifications per email), so this returns None and the email falls back
+    to a generic greeting. It's written to pick up a stored name
     automatically if/when name-capture is added, without further changes here.
     """
     for field in ("firstName", "displayName", "fullName", "name", "given_name"):
@@ -102,8 +103,12 @@ def _parse_alerts(user_item):
     return alerts if isinstance(alerts, list) else []
 
 
-def _product_lowest(db, product_id):
-    """Current lowest price for a product id, or None if missing/unparseable."""
+def _product_name_and_lowest(db, product_id):
+    """(name, current lowest price) from the products table for a product id.
+
+    None if the product is missing or has no parseable price. The name comes
+    from here, never from the alert, because users control what their alert says.
+    """
     if not product_id:
         return None
     resp = db.get_item(TableName=PRODUCTS_TABLE, Key={"id": {"S": str(product_id)}})
@@ -115,18 +120,22 @@ def _product_lowest(db, product_id):
     if low is None:
         log.warning("product id=%s has no parseable prices; skipping", product_id)
         return None
-    return float(low)
+    name = " ".join(item.get("name", {}).get("S", "").split())
+    return name or "your sneaker", float(low)
 
 
-def _build_email(to_email, alert, lowest, first_name):
+def _build_email(to_email, alert, product_name, lowest, first_name):
     """Build a personalized price-drop email payload for SES (text + HTML).
 
     Every value here is pulled per recipient from the loop: `first_name` is this
-    user's stored name (None -> generic greeting), and the prices come from this
-    alert (`currentPrice` = price when the alert was created; `lowest` = the
-    current lowest price the checker computed to fire the alert).
+    user's stored name (None -> generic greeting), `product_name` is the products
+    table's name for the shoe, and the prices come from this alert
+    (`currentPrice` = price when the alert was created; `lowest` = the current
+    lowest price the checker computed to fire the alert).
+
+    The alert is user input: its own `name` is ignored, and every string that
+    goes into the HTML body is escaped.
     """
-    name = alert.get("name") or alert.get("id") or "your sneaker"
     pid = alert.get("id") or ""
     try:
         target = float(alert.get("targetPrice"))
@@ -143,27 +152,27 @@ def _build_email(to_email, alert, lowest, first_name):
 
     greeting = f"Hi {first_name}," if first_name else "Hi there,"
 
-    subject = f"Price drop: {name} is now ${low_s}"
+    subject = f"Price drop: {product_name} is now ${low_s}"
     text = (
         f"{greeting}\n\n"
-        f"the {name} you're tracking just dropped from ${orig_s} to ${low_s}.\n"
+        f"the {product_name} you're tracking just dropped from ${orig_s} to ${low_s}.\n"
         f"That's at or below your target of ${tgt_s}.\n\n"
         f"View it on SneakersForLess: {product_url}\n\n"
         "You're receiving this because email notifications are on for your "
         "SneakersForLess account.\n"
         f"Unsubscribe / manage notifications: {UNSUB_URL}\n"
     )
-    html = (
-        f"<p>{greeting}</p>"
-        f"<p>the <strong>{name}</strong> you're tracking just dropped from "
+    html_body = (
+        f"<p>{html.escape(greeting)}</p>"
+        f"<p>the <strong>{html.escape(product_name)}</strong> you're tracking just dropped from "
         f"${orig_s} to <strong>${low_s}</strong>.<br>"
         f"That's at or below your target of ${tgt_s}.</p>"
-        f'<p><a href="{product_url}">View it on SneakersForLess</a></p>'
+        f'<p><a href="{html.escape(product_url)}">View it on SneakersForLess</a></p>'
         f"<p style=\"color:#888;font-size:12px\">You're receiving this because email "
         f"notifications are on for your SneakersForLess account.<br>"
-        f'<a href="{UNSUB_URL}">Unsubscribe / manage notifications</a></p>'
+        f'<a href="{html.escape(UNSUB_URL)}">Unsubscribe / manage notifications</a></p>'
     )
-    return {"to": to_email, "subject": subject, "text": text, "html": html}
+    return {"to": to_email, "subject": subject, "text": text, "html": html_body}
 
 
 def _send_via_ses(ses, sender, email):
@@ -234,9 +243,10 @@ def handler(event, context):
                     continue
                 alerts_evaluated += 1
 
-                lowest = _product_lowest(db, alert.get("id"))
-                if lowest is None:
+                product = _product_name_and_lowest(db, alert.get("id"))
+                if product is None:
                     continue
+                product_name, lowest = product
                 try:
                     target = float(alert.get("targetPrice"))
                 except (TypeError, ValueError):
@@ -260,7 +270,7 @@ def handler(event, context):
                     # Can't send; don't mark, so a configured run can still notify.
                     continue
 
-                emails.append(_build_email(email, alert, lowest, first_name))
+                emails.append(_build_email(email, alert, product_name, lowest, first_name))
                 alert["lastNotifiedPrice"] = lowest
                 alert["notifiedAt"] = _now_iso()
                 changed = True

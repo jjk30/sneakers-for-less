@@ -1,9 +1,7 @@
-import os
 import json
 import boto3
-import hashlib
-import secrets
 import time
+import traceback
 from urllib.parse import quote_plus
 from decimal import Decimal
 
@@ -58,13 +56,6 @@ def get_cached_products():
         print(f"Error fetching products: {e}")
         return CACHE['products'] or []  # Return stale cache if available
 
-def invalidate_cache():
-    """Invalidate cache when products are modified"""
-    CACHE['products'] = None
-    CACHE['products_timestamp'] = 0
-    CACHE['deals'] = None
-    CACHE['deals_timestamp'] = 0
-
 def convert_decimals(obj):
     """Convert DynamoDB Decimal types to Python int/float"""
     if isinstance(obj, list):
@@ -99,19 +90,6 @@ def get_store_url(store_name, product_name):
     if store_name in STORE_URLS:
         return STORE_URLS[store_name](product_name)
     return f"https://www.google.com/search?q={quote_plus(store_name + ' ' + product_name)}"
-
-# ============================================
-# PASSWORD HASHING
-# ============================================
-def hash_password(password, salt=None):
-    if salt is None:
-        salt = secrets.token_hex(16)
-    hashed = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), 100000)
-    return salt, hashed.hex()
-
-def verify_password(password, salt, hashed):
-    _, new_hash = hash_password(password, salt)
-    return new_hash == hashed
 
 # ============================================
 # OPTIMIZED SEARCH (uses cached data)
@@ -281,75 +259,8 @@ def format_product_list_item(product):
     }
 
 # ============================================
-# ADMIN FUNCTIONS (with cache invalidation)
-# ============================================
-def add_or_update_product(product_data):
-    try:
-        item = {
-            'id': product_data['id'],
-            'name': product_data['name'],
-            'brand': product_data['brand'],
-            'category': product_data['category'],
-            'sku': product_data.get('sku', 'N/A'),
-            'retail_price': int(product_data.get('retail_price', 0)),
-            'image': product_data.get('image', ''),
-            'colorway': product_data.get('colorway', ''),
-            'condition': product_data.get('condition', 'new'),
-            'prices': json.dumps(product_data.get('prices', []))
-        }
-        products_table.put_item(Item=item)
-        invalidate_cache()  # Clear cache when product changes
-        return True
-    except Exception as e:
-        print(f"Error saving product: {e}")
-        return False
-
-def delete_product(product_id):
-    try:
-        products_table.delete_item(Key={'id': product_id})
-        invalidate_cache()  # Clear cache when product deleted
-        return True
-    except Exception as e:
-        print(f"Error deleting product: {e}")
-        return False
-
-# ============================================
 # USER FUNCTIONS
 # ============================================
-def register_user(email, password):
-    try:
-        response = users_table.get_item(Key={'email': email.lower()})
-        if 'Item' in response:
-            return False, "Email already registered"
-        
-        salt, hashed = hash_password(password)
-        users_table.put_item(Item={
-            'email': email.lower(),
-            'password_hash': hashed,
-            'salt': salt,
-            'role': 'user',
-            'favorites': '[]',
-            'priceAlerts': '[]',
-            'created_at': int(time.time())
-        })
-        return True, "Registration successful"
-    except Exception as e:
-        return False, str(e)
-
-def login_user(email, password):
-    try:
-        response = users_table.get_item(Key={'email': email.lower()})
-        if 'Item' not in response:
-            return False, "Invalid email or password"
-        
-        user = response['Item']
-        if verify_password(password, user['salt'], user['password_hash']):
-            return True, {"email": email.lower(), "role": user.get('role', 'user')}
-        else:
-            return False, "Invalid email or password"
-    except Exception as e:
-        return False, str(e)
-
 def get_user_data(email):
     try:
         response = users_table.get_item(Key={'email': email.lower()})
@@ -406,6 +317,68 @@ def save_user_settings(email, email_notifications):
         return False
 
 # ============================================
+# REQUEST BODY VALIDATION
+# ============================================
+MAX_LIST_ITEMS = 50
+MAX_TEXT_LENGTH = 1000
+MAX_PRICE = 1_000_000
+
+class ValidationError(Exception):
+    """The request body is invalid. The message is safe to show the client."""
+
+def _text(value):
+    return isinstance(value, str) and len(value) <= MAX_TEXT_LENGTH
+
+def _price(value):
+    # bool is an int subclass; the range check also rejects NaN and Infinity,
+    # which json.loads accepts.
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= MAX_PRICE
+
+# Field name -> check. Fields not listed here are dropped, not stored.
+FAVORITE_FIELDS = {
+    'id': _text, 'name': _text, 'brand': _text, 'image': _text,
+    'lowest_price': _price, 'addedAt': _text,
+}
+ALERT_FIELDS = {
+    'id': _text, 'name': _text, 'image': _text,
+    'currentPrice': _price, 'targetPrice': _price, 'createdAt': _text,
+    # Written by alert_checker.py and sent back by the frontend. Dropping them
+    # would email the user again about a drop they already heard about.
+    'lastNotifiedPrice': _price, 'notifiedAt': _text,
+}
+
+def parse_user_list(event, key, fields, required):
+    """Return the validated list under `key` in the JSON body.
+
+    Raises ValidationError unless it is a list of at most MAX_LIST_ITEMS objects
+    that have every `required` field and only well-formed known fields.
+    """
+    body = event.get('body')
+    try:
+        data = json.loads(body) if isinstance(body, str) else body
+    except ValueError:
+        raise ValidationError('Body must be valid JSON')
+    items = data.get(key) if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise ValidationError(f'{key} must be a list')
+    if len(items) > MAX_LIST_ITEMS:
+        raise ValidationError(f'{key} can have at most {MAX_LIST_ITEMS} items')
+
+    cleaned = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValidationError(f'Each item in {key} must be an object')
+        clean = {f: item[f] for f in fields if item.get(f) is not None}
+        for field in required:
+            if clean.get(field) in (None, ''):
+                raise ValidationError(f'Each item in {key} needs a {field}')
+        for field, value in clean.items():
+            if not fields[field](value):
+                raise ValidationError(f'Invalid {field} in {key}')
+        cleaned.append(clean)
+    return cleaned
+
+# ============================================
 # FIREBASE ID TOKEN VERIFICATION
 # ============================================
 FIREBASE_PROJECT_ID = "sneakers-for-less"
@@ -416,12 +389,11 @@ _firebase_request = google.auth.transport.requests.Request()
 def get_verified_email(event):
     """Verify the caller's Firebase ID token and return the verified email.
 
-    Reads the `Authorization: Bearer <token>` header (case-insensitive, matching
-    the x-admin-secret lookup style). Verifies the token against Google's public
+    Reads the `Authorization: Bearer <token>` header (either case). Verifies the token against Google's public
     certs with the Firebase project id as audience, using a path that needs no
     service-account private key. Returns the lowercased verified email on success,
     or None on ANY failure (missing header, expired/invalid token, wrong audience
-    or issuer).
+    or issuer, or an email address the user has not proven they own).
     """
     request_headers = event.get('headers') or {}
     auth_header = request_headers.get('authorization') or request_headers.get('Authorization') or ''
@@ -445,6 +417,9 @@ def get_verified_email(event):
         return None
     if claims.get('iss') != f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}":
         return None
+    # Anyone can sign up with someone else's address; only trust a verified one.
+    if claims.get('email_verified') is not True:
+        return None
     email = claims.get('email')
     if not email:
         return None
@@ -453,6 +428,10 @@ def get_verified_email(event):
 # ============================================
 # MAIN HANDLER
 # ============================================
+ALLOWED_ORIGIN = 'https://www.sneakersforless.org'
+# The only responses a browser or proxy may cache: public catalog data.
+PRODUCT_ROUTES = {'/api/search', '/api/products', '/api/deals'}
+
 def handler(event, context):
     path = event.get('rawPath') or event.get('path') or '/'
     http_method = event.get('requestContext', {}).get('http', {}).get('method') or event.get('httpMethod', 'GET')
@@ -460,10 +439,12 @@ def handler(event, context):
     
     headers = {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Cache-Control': 'public, max-age=60'  # Browser caching hint
+        'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        # Private unless the route is known to be the same for everyone, so
+        # /api/user/* (and anything added later) is never cached by default.
+        'Cache-Control': 'public, max-age=60' if path in PRODUCT_ROUTES else 'private, no-store'
     }
     
     if http_method == 'OPTIONS':
@@ -547,7 +528,11 @@ def handler(event, context):
         # DEALS - NEW ENDPOINT
         # ============================================
         if path == '/api/deals':
-            limit = int(query_params.get('limit', 20))
+            try:
+                limit = int(query_params.get('limit', 20))
+            except ValueError:
+                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'limit must be a whole number'})}
+            limit = max(0, limit)  # a negative slice would return almost everything
             deals = get_deals(limit)
             
             return {
@@ -558,42 +543,6 @@ def handler(event, context):
                     'deals': deals
                 })
             }
-        
-        # ============================================
-        # AUTH - Register
-        # ============================================
-        if path == '/api/auth/register' and http_method == 'POST':
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            email = data.get('email', '').strip()
-            password = data.get('password', '')
-            
-            if not email or not password:
-                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'Email and password required'})}
-            if len(password) < 6:
-                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'Password must be at least 6 characters'})}
-            
-            success, message = register_user(email, password)
-            if success:
-                return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True, 'message': message})}
-            return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': message})}
-        
-        # ============================================
-        # AUTH - Login
-        # ============================================
-        if path == '/api/auth/login' and http_method == 'POST':
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            email = data.get('email', '').strip()
-            password = data.get('password', '')
-            
-            if not email or not password:
-                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'Email and password required'})}
-            
-            success, result = login_user(email, password)
-            if success:
-                return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True, 'user': result})}
-            return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': result})}
         
         # ============================================
         # USER DATA
@@ -616,9 +565,7 @@ def handler(event, context):
             if not email:
                 return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
 
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            favorites = data.get('favorites', [])
+            favorites = parse_user_list(event, 'favorites', FAVORITE_FIELDS, required=('id',))
 
             if save_user_favorites(email, favorites):
                 return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True})}
@@ -632,9 +579,13 @@ def handler(event, context):
             if not email:
                 return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
 
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            alerts = data.get('alerts', [])
+            alerts = parse_user_list(event, 'alerts', ALERT_FIELDS, required=('id', 'targetPrice'))
+            if alerts:
+                product_ids = {p.get('id') for p in get_cached_products()}
+                if not product_ids:  # catalog unavailable: our fault, not the client's
+                    raise RuntimeError('Cannot validate alerts: product catalog is empty')
+                if any(a['id'] not in product_ids for a in alerts):
+                    raise ValidationError('Unknown product id in alerts')
 
             if save_user_alerts(email, alerts):
                 return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True})}
@@ -657,24 +608,6 @@ def handler(event, context):
             return {'statusCode': 500, 'headers': headers, 'body': json.dumps({'error': 'Failed to save'})}
 
         # ============================================
-        # ADMIN - Add/Update Product
-        # ============================================
-        if path == '/api/admin/product' and http_method == 'POST':
-            provided_secret = (event.get('headers') or {}).get('x-admin-secret') or (event.get('headers') or {}).get('X-Admin-Secret', '')
-            expected_secret = os.environ.get('ADMIN_SECRET', '')
-            if not expected_secret or provided_secret != expected_secret:
-                return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
-        
-        # ============================================
-        # ADMIN - Delete Product
-        # ============================================
-        if path == '/api/admin/product' and http_method == 'DELETE':
-           provided_secret = (event.get('headers') or {}).get('x-admin-secret') or (event.get('headers') or {}).get('X-Admin-Secret', '')
-           expected_secret = os.environ.get('ADMIN_SECRET', '')
-           if not expected_secret or provided_secret != expected_secret:
-               return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
-        
-        # ============================================
         # CACHE STATS - Debug endpoint
         # ============================================
         if path == '/api/cache/stats':
@@ -696,6 +629,11 @@ def handler(event, context):
         # ============================================
         return {'statusCode': 404, 'headers': headers, 'body': json.dumps({'error': 'Not found'})}
         
+    except ValidationError as e:
+        return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': str(e)})}
     except Exception as e:
-        print(f"Error: {e}")
-        return {'statusCode': 500, 'headers': headers, 'body': json.dumps({'error': str(e)})}
+        # Details go to CloudWatch only; the client gets a generic message.
+        print(f"Error handling {http_method} {path}: {e}")
+        traceback.print_exc()
+        headers['Cache-Control'] = 'private, no-store'  # never cache a failure
+        return {'statusCode': 500, 'headers': headers, 'body': json.dumps({'error': 'Internal error'})}
