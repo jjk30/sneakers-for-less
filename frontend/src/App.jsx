@@ -314,7 +314,7 @@ function App() {
     if (savedUser) {
       const userData = JSON.parse(savedUser)
       setUser(userData)
-      loadUserData(userData.email)
+      loadUserData()
     }
     if (!historyInitialized) {
       if (initialRoute && initialRoute.type === 'account') {
@@ -363,7 +363,7 @@ function App() {
         setShowAuthModal(false)
         resetAuthForm()
         await refreshStaleToken(firebaseUser)
-        loadUserData(userData.email)
+        loadUserData()
       } else {
         setUser(null)
         setNeedsVerification(false)
@@ -392,10 +392,10 @@ function App() {
     } catch (e) { console.error('Failed to fetch catalog:', e) }
   }
 
-  const loadUserData = async (email) => {
+  const loadUserData = async () => {
     try {
       const token = await auth.currentUser?.getIdToken()
-      const res = await fetch(`${API_URL}/api/user/data?email=${encodeURIComponent(email)}`, { headers: { Authorization: `Bearer ${token}` } })
+      const res = await fetch(`${API_URL}/api/user/data`, { headers: { Authorization: `Bearer ${token}` } })
       if (res.ok) { const data = await res.json(); setFavorites(data.favorites || []); setPriceAlerts(data.priceAlerts || []); setEmailNotifications(data.emailNotifications !== false) }
     } catch (e) { console.error('Failed to load user data:', e) }
   }
@@ -534,7 +534,7 @@ function App() {
       if (!firebaseUser.emailVerified) { setVerifyStatus('Not verified yet. Click the link in the email, then try again.'); return }
       await refreshStaleToken(firebaseUser)
       setNeedsVerification(false); setVerifyStatus('')
-      loadUserData(firebaseUser.email)
+      loadUserData()
     } catch (e) { console.error('Failed to check verification:', e); setVerifyStatus('We could not check that right now. Please try again.') }
   }
 
