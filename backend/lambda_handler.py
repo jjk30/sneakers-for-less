@@ -1,6 +1,7 @@
 import json
 import boto3
 import time
+import traceback
 from urllib.parse import quote_plus
 from decimal import Decimal
 
@@ -462,7 +463,11 @@ def handler(event, context):
         # DEALS - NEW ENDPOINT
         # ============================================
         if path == '/api/deals':
-            limit = int(query_params.get('limit', 20))
+            try:
+                limit = int(query_params.get('limit', 20))
+            except ValueError:
+                return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': 'limit must be a whole number'})}
+            limit = max(0, limit)  # a negative slice would return almost everything
             deals = get_deals(limit)
             
             return {
@@ -558,5 +563,8 @@ def handler(event, context):
         return {'statusCode': 404, 'headers': headers, 'body': json.dumps({'error': 'Not found'})}
         
     except Exception as e:
-        print(f"Error: {e}")
-        return {'statusCode': 500, 'headers': headers, 'body': json.dumps({'error': str(e)})}
+        # Details go to CloudWatch only; the client gets a generic message.
+        print(f"Error handling {http_method} {path}: {e}")
+        traceback.print_exc()
+        headers['Cache-Control'] = 'private, no-store'  # never cache a failure
+        return {'statusCode': 500, 'headers': headers, 'body': json.dumps({'error': 'Internal error'})}
