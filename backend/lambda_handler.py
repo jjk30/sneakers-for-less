@@ -317,6 +317,68 @@ def save_user_settings(email, email_notifications):
         return False
 
 # ============================================
+# REQUEST BODY VALIDATION
+# ============================================
+MAX_LIST_ITEMS = 50
+MAX_TEXT_LENGTH = 1000
+MAX_PRICE = 1_000_000
+
+class ValidationError(Exception):
+    """The request body is invalid. The message is safe to show the client."""
+
+def _text(value):
+    return isinstance(value, str) and len(value) <= MAX_TEXT_LENGTH
+
+def _price(value):
+    # bool is an int subclass; the range check also rejects NaN and Infinity,
+    # which json.loads accepts.
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= MAX_PRICE
+
+# Field name -> check. Fields not listed here are dropped, not stored.
+FAVORITE_FIELDS = {
+    'id': _text, 'name': _text, 'brand': _text, 'image': _text,
+    'lowest_price': _price, 'addedAt': _text,
+}
+ALERT_FIELDS = {
+    'id': _text, 'name': _text, 'image': _text,
+    'currentPrice': _price, 'targetPrice': _price, 'createdAt': _text,
+    # Written by alert_checker.py and sent back by the frontend. Dropping them
+    # would email the user again about a drop they already heard about.
+    'lastNotifiedPrice': _price, 'notifiedAt': _text,
+}
+
+def parse_user_list(event, key, fields, required):
+    """Return the validated list under `key` in the JSON body.
+
+    Raises ValidationError unless it is a list of at most MAX_LIST_ITEMS objects
+    that have every `required` field and only well-formed known fields.
+    """
+    body = event.get('body')
+    try:
+        data = json.loads(body) if isinstance(body, str) else body
+    except ValueError:
+        raise ValidationError('Body must be valid JSON')
+    items = data.get(key) if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise ValidationError(f'{key} must be a list')
+    if len(items) > MAX_LIST_ITEMS:
+        raise ValidationError(f'{key} can have at most {MAX_LIST_ITEMS} items')
+
+    cleaned = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValidationError(f'Each item in {key} must be an object')
+        clean = {f: item[f] for f in fields if item.get(f) is not None}
+        for field in required:
+            if clean.get(field) in (None, ''):
+                raise ValidationError(f'Each item in {key} needs a {field}')
+        for field, value in clean.items():
+            if not fields[field](value):
+                raise ValidationError(f'Invalid {field} in {key}')
+        cleaned.append(clean)
+    return cleaned
+
+# ============================================
 # FIREBASE ID TOKEN VERIFICATION
 # ============================================
 FIREBASE_PROJECT_ID = "sneakers-for-less"
@@ -503,9 +565,7 @@ def handler(event, context):
             if not email:
                 return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
 
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            favorites = data.get('favorites', [])
+            favorites = parse_user_list(event, 'favorites', FAVORITE_FIELDS, required=('id',))
 
             if save_user_favorites(email, favorites):
                 return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True})}
@@ -519,9 +579,13 @@ def handler(event, context):
             if not email:
                 return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
 
-            body = event.get('body', '{}')
-            data = json.loads(body) if isinstance(body, str) else body
-            alerts = data.get('alerts', [])
+            alerts = parse_user_list(event, 'alerts', ALERT_FIELDS, required=('id', 'targetPrice'))
+            if alerts:
+                product_ids = {p.get('id') for p in get_cached_products()}
+                if not product_ids:  # catalog unavailable: our fault, not the client's
+                    raise RuntimeError('Cannot validate alerts: product catalog is empty')
+                if any(a['id'] not in product_ids for a in alerts):
+                    raise ValidationError('Unknown product id in alerts')
 
             if save_user_alerts(email, alerts):
                 return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True})}
@@ -565,6 +629,8 @@ def handler(event, context):
         # ============================================
         return {'statusCode': 404, 'headers': headers, 'body': json.dumps({'error': 'Not found'})}
         
+    except ValidationError as e:
+        return {'statusCode': 400, 'headers': headers, 'body': json.dumps({'error': str(e)})}
     except Exception as e:
         # Details go to CloudWatch only; the client gets a generic message.
         print(f"Error handling {http_method} {path}: {e}")
