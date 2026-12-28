@@ -246,10 +246,16 @@ sneakers-for-less/
 
 A few things I made sure to get right:
 
-- Every user endpoint checks your Firebase token on the server and works out who you are from that, not from anything the browser sends. So you can't read or change anyone else's data.
-- The API only accepts browser calls from the site's own domain.
-- No secret keys in the repo. They live in Lambda environment variables. (The Firebase key in the frontend looks like a secret but isn't. It's a public project ID, and it's locked down with domain restrictions and Firebase rules.)
+- Every user endpoint checks your Firebase token on the server and works out who you are from that, not from anything the browser sends. The email on the token also has to be verified, so signing up with someone else's address gets you nothing. You can't read or change anyone else's data.
+- The API has no passwords and no admin routes. Firebase handles sign-in, and catalog changes go through a script that needs AWS credentials.
+- Whatever gets saved is checked first. Favorites and alerts have to be a list of at most 50 items, only known fields are kept, prices have to be real numbers, and an alert has to point at a shoe that's in the catalog.
+- Alert emails take the shoe's name from the products table, never from the saved alert, and everything that goes into the HTML is escaped.
+- Responses with user data are sent as `private, no-store`, so no browser or proxy keeps a copy. Only the public product routes can be cached.
+- The API's CORS headers only allow `https://www.sneakersforless.org`. API Gateway has its own CORS settings that override the Lambda's, so the two have to match.
+- When something breaks, the details go to the logs and the client just gets "Internal error".
+- No secret keys in the repo. (The Firebase key in the frontend looks like a secret but isn't. It's a public project ID, and it's locked down with domain restrictions and Firebase rules.)
 - IAM is scoped tight. Each Lambda runs under its own execution role with only the permissions it needs and nothing else. The alert checker, for example, can read the two DynamoDB tables it evaluates and send mail through SES, and that's the whole list. The hourly schedule runs under a separate role whose only job is to invoke that one Lambda.
+- The local DynamoDB stack only listens on `127.0.0.1`, so nothing else on the network can reach it.
 
 ---
 
