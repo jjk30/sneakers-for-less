@@ -655,13 +655,6 @@ body {
   text-align: center;
 }
 
-.auth-success {
-  color: #4ade80;
-  font-size: 14px;
-  margin-bottom: 15px;
-  text-align: center;
-}
-
 .auth-submit {
   width: 100%;
   padding: 14px;

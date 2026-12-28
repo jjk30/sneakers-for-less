@@ -331,7 +331,7 @@ def get_verified_email(event):
     certs with the Firebase project id as audience, using a path that needs no
     service-account private key. Returns the lowercased verified email on success,
     or None on ANY failure (missing header, expired/invalid token, wrong audience
-    or issuer).
+    or issuer, or an email address the user has not proven they own).
     """
     request_headers = event.get('headers') or {}
     auth_header = request_headers.get('authorization') or request_headers.get('Authorization') or ''
@@ -354,6 +354,9 @@ def get_verified_email(event):
     if not claims:
         return None
     if claims.get('iss') != f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}":
+        return None
+    # Anyone can sign up with someone else's address; only trust a verified one.
+    if claims.get('email_verified') is not True:
         return None
     email = claims.get('email')
     if not email:
