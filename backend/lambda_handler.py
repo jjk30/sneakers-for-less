@@ -1,4 +1,3 @@
-import os
 import json
 import boto3
 import time
@@ -55,13 +54,6 @@ def get_cached_products():
     except Exception as e:
         print(f"Error fetching products: {e}")
         return CACHE['products'] or []  # Return stale cache if available
-
-def invalidate_cache():
-    """Invalidate cache when products are modified"""
-    CACHE['products'] = None
-    CACHE['products_timestamp'] = 0
-    CACHE['deals'] = None
-    CACHE['deals_timestamp'] = 0
 
 def convert_decimals(obj):
     """Convert DynamoDB Decimal types to Python int/float"""
@@ -266,39 +258,6 @@ def format_product_list_item(product):
     }
 
 # ============================================
-# ADMIN FUNCTIONS (with cache invalidation)
-# ============================================
-def add_or_update_product(product_data):
-    try:
-        item = {
-            'id': product_data['id'],
-            'name': product_data['name'],
-            'brand': product_data['brand'],
-            'category': product_data['category'],
-            'sku': product_data.get('sku', 'N/A'),
-            'retail_price': int(product_data.get('retail_price', 0)),
-            'image': product_data.get('image', ''),
-            'colorway': product_data.get('colorway', ''),
-            'condition': product_data.get('condition', 'new'),
-            'prices': json.dumps(product_data.get('prices', []))
-        }
-        products_table.put_item(Item=item)
-        invalidate_cache()  # Clear cache when product changes
-        return True
-    except Exception as e:
-        print(f"Error saving product: {e}")
-        return False
-
-def delete_product(product_id):
-    try:
-        products_table.delete_item(Key={'id': product_id})
-        invalidate_cache()  # Clear cache when product deleted
-        return True
-    except Exception as e:
-        print(f"Error deleting product: {e}")
-        return False
-
-# ============================================
 # USER FUNCTIONS
 # ============================================
 def get_user_data(email):
@@ -367,8 +326,7 @@ _firebase_request = google.auth.transport.requests.Request()
 def get_verified_email(event):
     """Verify the caller's Firebase ID token and return the verified email.
 
-    Reads the `Authorization: Bearer <token>` header (case-insensitive, matching
-    the x-admin-secret lookup style). Verifies the token against Google's public
+    Reads the `Authorization: Bearer <token>` header (either case). Verifies the token against Google's public
     certs with the Firebase project id as audience, using a path that needs no
     service-account private key. Returns the lowercased verified email on success,
     or None on ANY failure (missing header, expired/invalid token, wrong audience
@@ -412,7 +370,7 @@ def handler(event, context):
     headers = {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',
         'Cache-Control': 'public, max-age=60'  # Browser caching hint
     }
@@ -571,24 +529,6 @@ def handler(event, context):
                 return {'statusCode': 200, 'headers': headers, 'body': json.dumps({'success': True, 'emailNotifications': email_notifications})}
             return {'statusCode': 500, 'headers': headers, 'body': json.dumps({'error': 'Failed to save'})}
 
-        # ============================================
-        # ADMIN - Add/Update Product
-        # ============================================
-        if path == '/api/admin/product' and http_method == 'POST':
-            provided_secret = (event.get('headers') or {}).get('x-admin-secret') or (event.get('headers') or {}).get('X-Admin-Secret', '')
-            expected_secret = os.environ.get('ADMIN_SECRET', '')
-            if not expected_secret or provided_secret != expected_secret:
-                return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
-        
-        # ============================================
-        # ADMIN - Delete Product
-        # ============================================
-        if path == '/api/admin/product' and http_method == 'DELETE':
-           provided_secret = (event.get('headers') or {}).get('x-admin-secret') or (event.get('headers') or {}).get('X-Admin-Secret', '')
-           expected_secret = os.environ.get('ADMIN_SECRET', '')
-           if not expected_secret or provided_secret != expected_secret:
-               return {'statusCode': 401, 'headers': headers, 'body': json.dumps({'error': 'Unauthorized'})}
-        
         # ============================================
         # CACHE STATS - Debug endpoint
         # ============================================
