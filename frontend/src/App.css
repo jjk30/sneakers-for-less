@@ -552,7 +552,6 @@ body {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
   background: rgba(0, 0, 0, 0.9);
   display: flex;
   justify-content: center;
@@ -562,9 +561,7 @@ body {
 
 .auth-modal {
   background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
-  padding: 40px;
   border-radius: 20px;
-  width: 90%;
   max-width: 400px;
   position: relative;
   border: 1px solid #ff8c00;
@@ -572,15 +569,12 @@ body {
 
 .auth-modal h2 {
   color: #ff8c00;
-  margin-bottom: 25px;
   text-align: center;
   font-size: 1.5rem;
 }
 
 .modal-close {
   position: absolute;
-  top: 15px;
-  right: 20px;
   background: none;
   border: none;
   color: #ff6b6b;
@@ -1223,7 +1217,6 @@ body {
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 10px 12px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1249,17 +1242,12 @@ body {
 .auth-terms {
   text-align: center;
   color: #666;
-  font-size: 0.75rem;
   margin-top: 20px;
   line-height: 1.5;
 }
 
 /* Responsive */
 @media (max-width: 480px) {
-  .auth-modal {
-    padding: 30px 20px;
-  }
-  
   .google-btn {
     padding: 12px 16px;
     font-size: 0.9rem;
@@ -1371,7 +1359,6 @@ body {
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 10px 12px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1397,17 +1384,12 @@ body {
 .auth-terms {
   text-align: center;
   color: #666;
-  font-size: 0.75rem;
   margin-top: 20px;
   line-height: 1.5;
 }
 
 /* Responsive */
 @media (max-width: 480px) {
-  .auth-modal {
-    padding: 30px 20px;
-  }
-  
   .google-btn {
     padding: 12px 16px;
     font-size: 0.9rem;
