@@ -1,19 +1,18 @@
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
   background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
-  min-height: 100vh;
+  min-height: 100dvh;
   color: #fff;
 }
 
 .app {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
 .main {
   flex: 1;
-  padding: 30px 20px;
   max-width: 1200px;
   margin: 0 auto;
   width: 100%;
@@ -186,35 +185,6 @@ body {
   color: #fff;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
-}
-
-.sneaker-header {
-  display: flex;
-  gap: 30px;
-  margin-bottom: 30px;
-  flex-wrap: wrap;
-}
-
-.sneaker-image {
-  flex: 0 0 350px;
-  max-width: 100%;
-}
-
-.sneaker-image img {
-  width: 100%;
-  border-radius: 16px;
-  background: #fff;
-}
-
-.sneaker-details {
-  flex: 1;
-  min-width: 280px;
-}
-
 .sneaker-badges {
   display: flex;
   gap: 10px;
@@ -242,13 +212,6 @@ body {
 .preowned-tag {
   background: rgba(255, 193, 7, 0.2);
   color: #ffc107;
-}
-
-.sneaker-name {
-  font-size: 1.8rem;
-  font-weight: 700;
-  margin-bottom: 10px;
-  line-height: 1.2;
 }
 
 .colorway, .sku {
@@ -300,7 +263,6 @@ body {
 .results-list {
   background: rgba(20, 20, 20, 0.8);
   border-radius: 16px;
-  padding: 20px;
   border: 1px solid #333;
 }
 
@@ -312,17 +274,11 @@ body {
 }
 
 .result-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid #333;
   border-radius: 12px;
   margin-bottom: 12px;
   transition: all 0.2s;
-  flex-wrap: wrap;
-  gap: 15px;
   position: relative;
 }
 
@@ -344,18 +300,12 @@ body {
   color: #fff;
   padding: 4px 12px;
   border-radius: 4px;
-  font-size: 0.7rem;
   font-weight: 700;
 }
 
 .store-name {
   font-weight: 600;
   font-size: 1.1rem;
-  min-width: 120px;
-}
-
-.price-info {
-  text-align: center;
 }
 
 .price-info .price {
@@ -366,7 +316,6 @@ body {
 }
 
 .price-info .shipping {
-  font-size: 0.8rem;
   color: #888;
 }
 
@@ -559,7 +508,6 @@ body {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
   background: rgba(0, 0, 0, 0.9);
   display: flex;
   justify-content: center;
@@ -569,9 +517,7 @@ body {
 
 .auth-modal {
   background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
-  padding: 40px;
   border-radius: 20px;
-  width: 90%;
   max-width: 400px;
   position: relative;
   border: 1px solid #ff8c00;
@@ -579,15 +525,12 @@ body {
 
 .auth-modal h2 {
   color: #ff8c00;
-  margin-bottom: 25px;
   text-align: center;
   font-size: 1.5rem;
 }
 
 .modal-close {
   position: absolute;
-  top: 15px;
-  right: 20px;
   background: none;
   border: none;
   color: #ff6b6b;
@@ -682,31 +625,20 @@ body {
 .profile-page {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 20px;
 }
 
 .profile-header {
   text-align: center;
-  margin-bottom: 40px;
 }
 
 .profile-header h2 {
   color: #fff;
-  font-size: 2rem;
   margin-bottom: 10px;
 }
 
 .profile-header p {
   color: #ff8c00;
   font-size: 1rem;
-}
-
-.profile-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 15px;
-  margin-bottom: 40px;
-  flex-wrap: wrap;
 }
 
 .profile-tabs button {
@@ -733,7 +665,6 @@ body {
 
 .empty-state {
   text-align: center;
-  padding: 80px 20px;
   color: #888;
 }
 
@@ -773,10 +704,6 @@ body {
   background: rgba(20, 20, 20, 0.9);
   border: 1px solid #333;
   border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
   transition: all 0.3s;
 }
 
@@ -787,13 +714,10 @@ body {
 .alert-card img {
   width: 80px;
   height: 80px;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 4px;
   border-radius: 12px;
   background: white;
-}
-
-.alert-info {
-  flex: 1;
 }
 
 .alert-info h4 {
@@ -830,13 +754,11 @@ body {
 .setting-item {
   background: rgba(20, 20, 20, 0.9);
   border: 1px solid #333;
-  padding: 25px;
   border-radius: 16px;
   margin-bottom: 15px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
   gap: 15px;
 }
 
@@ -848,13 +770,12 @@ body {
 
 .setting-item p {
   color: #666;
-  font-size: 0.85rem;
 }
 
 .toggle {
   position: relative;
   width: 50px;
-  height: 26px;
+  height: 44px;
 }
 
 .toggle input {
@@ -866,10 +787,11 @@ body {
 .slider {
   position: absolute;
   cursor: pointer;
-  top: 0;
+  /* 26px track centered in a 44px tap area */
+  top: 9px;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 9px;
   background: #333;
   border-radius: 26px;
   transition: 0.3s;
@@ -909,12 +831,6 @@ body {
 .danger-btn:hover {
   background: #ff6b6b;
   color: white;
-}
-
-.product-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 25px;
 }
 
 .action-btn {
@@ -1037,12 +953,6 @@ body {
   color: #888;
 }
 
-.deals-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1.25rem;
-}
-
 .no-deals {
   text-align: center;
   color: #888;
@@ -1062,36 +972,6 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-  .sneaker-header {
-    flex-direction: column;
-  }
-  
-  .sneaker-image {
-    flex: none;
-  }
-  
-  .result-card {
-    flex-direction: column;
-    text-align: center;
-  }
-  
-  .profile-tabs {
-    flex-direction: column;
-  }
-  
-  .profile-tabs button {
-    width: 100%;
-  }
-  
-  .alert-card {
-    flex-direction: column;
-    text-align: center;
-  }
-  
-  .product-actions {
-    flex-direction: column;
-  }
-  
   .action-btn {
     width: 100%;
   }
@@ -1128,165 +1008,8 @@ body {
     flex-direction: column;
     gap: 0.25rem;
   }
-  
-  .deals-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-  }
 }
 
-@media (max-width: 480px) {
-  .deals-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}/* =============================================
-   ENHANCED AUTH MODAL STYLES - Clean & Modern
-   ============================================= */
-
-/* Google Sign-In Button - Clean Design */
-.google-btn {
-  width: 100%;
-  padding: 14px 20px;
-  background: #ffffff;
-  color: #333;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  transition: all 0.2s ease;
-  margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.google-btn:hover {
-  background: #f8f9fa;
-  border-color: #d0d0d0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-
-.google-btn:active {
-  transform: scale(0.98);
-}
-
-.google-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.google-icon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-}
-
-/* Auth Divider - Cleaner */
-.auth-divider {
-  display: flex;
-  align-items: center;
-  margin: 24px 0;
-  gap: 16px;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(to right, transparent, #444, transparent);
-}
-
-.auth-divider span {
-  color: #666;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
-
-/* Password Input Container - Modern Design */
-.password-input-container {
-  position: relative;
-  margin-bottom: 15px;
-}
-
-.password-input-container input {
-  width: 100%;
-  padding: 14px 50px 14px 18px;
-  border: 1px solid #333;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
-  font-size: 1rem;
-  transition: all 0.3s;
-  margin: 0;
-}
-
-.password-input-container input:focus {
-  outline: none;
-  border-color: #ff8c00;
-  background: rgba(255, 140, 0, 0.08);
-}
-
-.password-input-container input::placeholder {
-  color: #666;
-}
-
-/* Eye Toggle Button - Clean & Minimal */
-.password-toggle {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 10px 12px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  color: #888;
-}
-
-.password-toggle:hover {
-  background: rgba(255, 140, 0, 0.1);
-  color: #ff8c00;
-}
-
-.password-toggle svg {
-  width: 20px;
-  height: 20px;
-  stroke: currentColor;
-  stroke-width: 2;
-  fill: none;
-}
-
-/* Auth Terms */
-.auth-terms {
-  text-align: center;
-  color: #666;
-  font-size: 0.75rem;
-  margin-top: 20px;
-  line-height: 1.5;
-}
-
-/* Responsive */
-@media (max-width: 480px) {
-  .auth-modal {
-    padding: 30px 20px;
-  }
-  
-  .google-btn {
-    padding: 12px 16px;
-    font-size: 0.9rem;
-  }
-}
 /* =============================================
    ENHANCED AUTH MODAL STYLES - Clean & Modern
    ============================================= */
@@ -1393,7 +1116,6 @@ body {
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 10px 12px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1419,17 +1141,12 @@ body {
 .auth-terms {
   text-align: center;
   color: #666;
-  font-size: 0.75rem;
   margin-top: 20px;
   line-height: 1.5;
 }
 
 /* Responsive */
 @media (max-width: 480px) {
-  .auth-modal {
-    padding: 30px 20px;
-  }
-  
   .google-btn {
     padding: 12px 16px;
     font-size: 0.9rem;
