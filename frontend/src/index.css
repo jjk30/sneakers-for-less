@@ -1,4 +1,31 @@
 @import "tailwindcss";
+/* In a layer below the utilities, so responsive Tailwind classes win over it. */
+@import "./App.css" layer(components);
+
+/* Large screen driven by a mouse. Everything else (phones, tablets, touch
+   laptops) keeps the 44px tap targets and 16px inputs. */
+@custom-variant desktop {
+  @media (width >= 64rem) and (pointer: fine) {
+    @slot;
+  }
+}
+
+/* Side padding that never sits under a notch. Set the size with [--edge:...]. */
+@utility edge-x {
+  padding-left: max(var(--edge, 1rem), env(safe-area-inset-left));
+  padding-right: max(var(--edge, 1rem), env(safe-area-inset-right));
+}
+
+/* Header panels on phones: span the screen with a side gap. */
+@utility panel-x {
+  left: max(0.75rem, env(safe-area-inset-left));
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
+/* Header panels never run past the bottom of the screen. */
+@utility panel-max-h {
+  max-height: calc(100dvh - 5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
 
 /* Keep the global reset in @layer base so Tailwind's utility layer (mx-auto,
    px-*, p-*, etc.) still wins — an unlayered `*` reset would override every
@@ -25,8 +52,4 @@
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
-}
-
-body {
-  background:#0a0a0a;
 }

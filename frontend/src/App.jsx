@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import './App.css'
 
 import { auth } from './firebase'
 import {
@@ -278,32 +277,42 @@ function App() {
   const [priceAlerts, setPriceAlerts] = useState([])
   const [emailNotifications, setEmailNotifications] = useState(true)
 
-  // Header dropdowns (account + wishlist preview + search) + sign-out overlay
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
-  const [wishlistMenuOpen, setWishlistMenuOpen] = useState(false)
-  const [searchMenuOpen, setSearchMenuOpen] = useState(false)
+  // One header menu is open at a time:
+  // 'menu' (phone menu) | 'categories' | 'brands' | 'search' | 'wishlist' | 'account' | null
+  const [openMenu, setOpenMenu] = useState(null)
   // Header search input is decoupled from the shared searchQuery so it never
   // shows a product slug — it binds only to the active ?search= query.
   const [headerSearchQuery, setHeaderSearchQuery] = useState('')
   const [signingOut, setSigningOut] = useState(false)
   const [signOutDone, setSignOutDone] = useState(false)
-  const accountMenuRef = useRef(null)
-  const wishlistMenuRef = useRef(null)
-  const searchMenuRef = useRef(null)
   const searchInputRef = useRef(null)
   const signingOutRef = useRef(false)
 
-  // Navbar hover dropdowns (Categories / Brands) — JS-driven open with a small
-  // close delay so the cursor can travel from the label down onto the items.
-  const [openNav, setOpenNav] = useState(null) // 'categories' | 'brands' | null
+  const closeMenu = () => setOpenMenu(null)
+  const toggleMenu = (name) => setOpenMenu((cur) => (cur === name ? null : name))
+
+  // Categories / Brands dropdowns. A tap or click pins the menu open. A mouse can
+  // also hover it open, with a small close delay so the cursor can travel from the
+  // label down onto the items. Touch never triggers the hover path.
+  const navPinned = useRef(false)
   const navCloseTimer = useRef(null)
-  const openNavMenu = (name) => {
-    if (navCloseTimer.current) { clearTimeout(navCloseTimer.current); navCloseTimer.current = null }
-    setOpenNav(name) // mutually exclusive: only one nav menu open at a time
+  const toggleNavMenu = (name) => {
+    clearTimeout(navCloseTimer.current)
+    const isPinnedOpen = openMenu === name && navPinned.current
+    navPinned.current = !isPinnedOpen
+    setOpenMenu(isPinnedOpen ? null : name)
   }
-  const closeNavMenuSoon = () => {
-    if (navCloseTimer.current) clearTimeout(navCloseTimer.current)
-    navCloseTimer.current = setTimeout(() => setOpenNav(null), 150)
+  const hoverNavMenu = (e, name) => {
+    if (e.pointerType !== 'mouse') return
+    clearTimeout(navCloseTimer.current)
+    if (openMenu === name || !['categories', 'brands', null].includes(openMenu)) return
+    navPinned.current = false
+    setOpenMenu(name)
+  }
+  const leaveNavMenu = (e, name) => {
+    if (e.pointerType !== 'mouse' || navPinned.current) return
+    clearTimeout(navCloseTimer.current)
+    navCloseTimer.current = setTimeout(() => setOpenMenu((cur) => (cur === name ? null : cur)), 150)
   }
 
   useEffect(() => {
@@ -554,7 +563,7 @@ function App() {
   const handleSignOut = async () => {
     if (signingOutRef.current) return            // guard rapid double-clicks (race-proof)
     signingOutRef.current = true
-    setAccountMenuOpen(false)
+    closeMenu()
     setSignOutDone(false)
     setSigningOut(true)
     const logoutPromise = handleLogout()         // real Firebase signOut + state cleanup
@@ -567,22 +576,19 @@ function App() {
     signingOutRef.current = false
   }
 
-  // Close the header dropdowns (account + wishlist + search) on outside click or Escape.
+  // Close the open header menu on an outside tap or Escape. pointerdown is used
+  // because iOS Safari sends no mouse events for taps on plain page content.
   useEffect(() => {
-    if (!accountMenuOpen && !wishlistMenuOpen && !searchMenuOpen) return
-    const onMouseDown = (e) => {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) setAccountMenuOpen(false)
-      if (wishlistMenuRef.current && !wishlistMenuRef.current.contains(e.target)) setWishlistMenuOpen(false)
-      if (searchMenuRef.current && !searchMenuRef.current.contains(e.target)) setSearchMenuOpen(false)
-    }
-    const onKeyDown = (e) => { if (e.key === 'Escape') { setAccountMenuOpen(false); setWishlistMenuOpen(false); setSearchMenuOpen(false) } }
-    document.addEventListener('mousedown', onMouseDown)
+    if (!openMenu) return
+    const onPointerDown = (e) => { if (!e.target.closest(`[data-menu="${openMenu}"]`)) setOpenMenu(null) }
+    const onKeyDown = (e) => { if (e.key === 'Escape') setOpenMenu(null) }
+    document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
-    return () => { document.removeEventListener('mousedown', onMouseDown); document.removeEventListener('keydown', onKeyDown) }
-  }, [accountMenuOpen, wishlistMenuOpen, searchMenuOpen])
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown) }
+  }, [openMenu])
 
   // Autofocus the header search input when the panel opens.
-  useEffect(() => { if (searchMenuOpen) searchInputRef.current?.focus() }, [searchMenuOpen])
+  useEffect(() => { if (openMenu === 'search') searchInputRef.current?.focus() }, [openMenu])
 
   const resetAuthForm = () => {
     setAuthEmail(''); setAuthPassword(''); setAuthConfirm(''); setAuthError('')
@@ -644,67 +650,80 @@ function App() {
     return arr
   }
 
+  const navSections = [
+    { key: 'categories', label: 'Categories', items: categories, onPick: browseByCategory },
+    { key: 'brands', label: 'Brands', items: brands, onPick: browseByBrand },
+  ]
+
   return (
     <div className="app bg-[#0a0a0b] text-[#f4f4f5]">
-      <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#0a0a0b]/95 backdrop-blur">
-        <div className="flex items-center justify-between gap-4 px-6 py-3 sm:px-10 lg:px-16">
-          {/* Left: wordmark + quiet nav */}
-          <div className="flex items-center gap-6">
-            <button type="button" onClick={goHome} className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
-              <img src="/logo.png" alt="" className="h-7 w-auto" />
-              <span className="text-lg tracking-tight">
+      <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#0a0a0b]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="edge-x flex items-center justify-between gap-2 py-2 [--edge:0.75rem] sm:gap-4 sm:[--edge:1.5rem] md:[--edge:2.5rem] lg:[--edge:4rem] desktop:py-3">
+          {/* Left: phone menu + wordmark + quiet nav */}
+          <div className="flex items-center gap-1 sm:gap-3 md:gap-6">
+            {/* Phone menu: replaces the Categories / Brands nav below sm */}
+            <div className="sm:hidden" data-menu="menu">
+              <button type="button" onClick={() => toggleMenu('menu')} aria-expanded={openMenu === 'menu'} aria-controls="phone-menu" aria-label="Menu" className="flex h-11 w-11 items-center justify-center rounded-full text-[#f4f4f5]">
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {openMenu === 'menu' ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+                </svg>
+              </button>
+              {openMenu === 'menu' && (
+                <nav id="phone-menu" aria-label="Menu" className="panel-x panel-max-h absolute top-full z-50 mt-2 overflow-y-auto overscroll-contain rounded-xl border border-white/[0.08] bg-[#141416] p-2 shadow-xl">
+                  {navSections.map(({ key, label, items, onPick }) => (
+                    <div key={key} className="not-first:mt-2 not-first:border-t not-first:border-white/[0.08] not-first:pt-2">
+                      <h2 className="px-3 py-2 text-sm font-medium text-[#f4f4f5]">{label}</h2>
+                      <div className="grid grid-cols-2 gap-x-2 gap-y-0">
+                        {items.map((item) => (
+                          <button key={item} type="button" onClick={() => { closeMenu(); onPick(item) }} className="flex min-h-11 items-center rounded-[10px] px-3 py-2 text-left text-base text-[#8a8a8f] transition hover:bg-orange-500 hover:text-[#2a1500] active:bg-orange-500 active:text-[#2a1500]">{item}</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </nav>
+              )}
+            </div>
+            <button type="button" onClick={goHome} aria-label="Sneakers For Less" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap md:gap-2 desktop:min-h-0">
+              <img src="/logo.png" alt="" width="978" height="678" className="h-8 w-auto min-[360px]:h-6 md:h-7" />
+              {/* The logo image already spells the name, so the narrowest phones show it alone */}
+              <span className="hidden flex-col text-left text-[13px] leading-[1.15] tracking-tight min-[360px]:flex md:block md:text-lg md:leading-7">
                 <span className="font-medium text-orange-500">SNEAKERS</span>
                 <span className="font-medium text-[#f4f4f5]"> FOR LESS</span>
               </span>
             </button>
             <nav className="hidden items-center gap-1 sm:flex">
-              {/* Categories — quiet nav link; dropdown behavior unchanged */}
-              <div className="group relative" onMouseEnter={() => openNavMenu('categories')} onMouseLeave={closeNavMenuSoon}>
-                <button type="button" className="flex cursor-pointer items-center gap-1 rounded-[10px] px-2.5 py-1.5 text-[13px] text-[#8a8a8f] transition hover:text-[#f4f4f5]">
-                  Categories
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
-                </button>
-                {/* Outer = positioner + transparent pt-1 bridge (no margin gap); inner keeps the styling */}
-                <div className={`absolute left-0 top-full z-50 pt-1 transition group-focus-within:visible group-focus-within:opacity-100 ${openNav === 'categories' ? 'visible opacity-100' : 'invisible opacity-0'}`}>
-                  <div className="max-h-80 w-56 overflow-auto rounded-xl border border-white/[0.08] bg-[#141416] p-1 shadow-xl">
-                    {categories.map((cat) => (
-                      <button key={cat} type="button" onClick={() => browseByCategory(cat)} className="block w-full cursor-pointer rounded-[10px] px-3 py-2 text-left text-sm text-[#8a8a8f] transition hover:bg-orange-500 hover:text-[#2a1500]">{cat}</button>
-                    ))}
+              {navSections.map(({ key, label, items, onPick }) => (
+                <div key={key} className="relative" data-menu={key} onPointerEnter={(e) => hoverNavMenu(e, key)} onPointerLeave={(e) => leaveNavMenu(e, key)}>
+                  <button type="button" onClick={() => toggleNavMenu(key)} aria-expanded={openMenu === key} className="flex min-h-11 items-center gap-1 rounded-[10px] px-2.5 py-1.5 text-sm text-[#8a8a8f] transition hover:text-[#f4f4f5] lg:text-[13px] desktop:min-h-0">
+                    {label}
+                    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                  {/* Outer = positioner + transparent pt-1 bridge (no margin gap); inner keeps the styling */}
+                  <div className={`absolute left-0 top-full z-50 pt-1 transition ${openMenu === key ? 'visible opacity-100' : 'invisible opacity-0'}`}>
+                    <div className="max-h-[min(20rem,calc(100dvh-5rem))] w-56 overflow-auto overscroll-contain rounded-xl border border-white/[0.08] bg-[#141416] p-1 shadow-xl">
+                      {items.map((item) => (
+                        <button key={item} type="button" onClick={() => { closeMenu(); onPick(item) }} className="block min-h-11 w-full rounded-[10px] px-3 py-2 text-left text-sm text-[#8a8a8f] transition hover:bg-orange-500 hover:text-[#2a1500] desktop:min-h-0">{item}</button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              {/* Brands — quiet nav link; dropdown behavior unchanged */}
-              <div className="group relative" onMouseEnter={() => openNavMenu('brands')} onMouseLeave={closeNavMenuSoon}>
-                <button type="button" className="flex cursor-pointer items-center gap-1 rounded-[10px] px-2.5 py-1.5 text-[13px] text-[#8a8a8f] transition hover:text-[#f4f4f5]">
-                  Brands
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
-                </button>
-                {/* Outer = positioner + transparent pt-1 bridge (no margin gap); inner keeps the styling */}
-                <div className={`absolute left-0 top-full z-50 pt-1 transition group-focus-within:visible group-focus-within:opacity-100 ${openNav === 'brands' ? 'visible opacity-100' : 'invisible opacity-0'}`}>
-                  <div className="max-h-80 w-56 overflow-auto rounded-xl border border-white/[0.08] bg-[#141416] p-1 shadow-xl">
-                    {brands.map((brand) => (
-                      <button key={brand} type="button" onClick={() => browseByBrand(brand)} className="block w-full cursor-pointer rounded-[10px] px-3 py-2 text-left text-sm text-[#8a8a8f] transition hover:bg-orange-500 hover:text-[#2a1500]">{brand}</button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              ))}
             </nav>
           </div>
 
           {/* Right: search + wishlist + account */}
-          <div className="flex items-center gap-2">
-            {/* Search — icon button + dropdown panel (reuses searchQuery + handleSearch + quickSearch) */}
-            <div className="relative" ref={searchMenuRef}>
-              <button type="button" onClick={() => { const opening = !searchMenuOpen; setAccountMenuOpen(false); setWishlistMenuOpen(false); setSearchMenuOpen((o) => !o); if (opening) setHeaderSearchQuery(new URLSearchParams(window.location.search).get('search') || '') }} aria-haspopup="dialog" aria-expanded={searchMenuOpen} aria-label="Search" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/[0.08] bg-[#141416] text-[#8a8a8f] transition hover:border-white/[0.14] hover:text-[#f4f4f5]">
+          <div className="flex items-center gap-1 sm:gap-2">
+            {/* Search: icon button + dropdown panel (reuses quickSearch) */}
+            <div className="sm:relative" data-menu="search">
+              <button type="button" onClick={() => { if (openMenu !== 'search') setHeaderSearchQuery(new URLSearchParams(window.location.search).get('search') || ''); toggleMenu('search') }} aria-haspopup="dialog" aria-expanded={openMenu === 'search'} aria-label="Search" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-[#141416] text-[#8a8a8f] transition hover:border-white/[0.14] hover:text-[#f4f4f5] desktop:h-9 desktop:w-9">
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="8" />
                   <path d="m21 21-4.35-4.35" />
                 </svg>
               </button>
 
-              {searchMenuOpen && (
-                <div role="dialog" aria-label="Search" className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,22rem)] rounded-xl border border-white/[0.08] bg-[#141416] p-3 shadow-xl">
+              {openMenu === 'search' && (
+                <div role="dialog" aria-label="Search" className="panel-x panel-max-h absolute top-full z-50 mt-2 overflow-y-auto overscroll-contain rounded-xl border border-white/[0.08] bg-[#141416] p-3 shadow-xl sm:left-auto sm:right-0 sm:w-[22rem]">
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6a6a6f]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -718,18 +737,18 @@ function App() {
                         placeholder="Search sneakers, brands, or styles…"
                         value={headerSearchQuery}
                         onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { const q = headerSearchQuery.trim(); if (q) { quickSearch(q); setSearchMenuOpen(false) } } }}
-                        className="w-full rounded-[12px] border border-white/[0.08] bg-[#0a0a0b] py-2.5 pl-10 pr-3 text-sm text-[#f4f4f5] placeholder:text-[#6a6a6f] transition focus:border-white/[0.14] focus:outline-none"
+                        onKeyDown={(e) => { if (e.key === 'Enter') { const q = headerSearchQuery.trim(); if (q) { quickSearch(q); closeMenu() } } }}
+                        className="w-full rounded-[12px] border border-white/[0.08] bg-[#0a0a0b] py-2.5 pl-10 pr-3 text-base text-ellipsis text-[#f4f4f5] desktop:text-sm placeholder:text-[#6a6a6f] transition focus:border-white/[0.14] focus:outline-none"
                       />
                     </div>
-                    <button type="button" onClick={() => { const q = headerSearchQuery.trim(); if (q) { quickSearch(q); setSearchMenuOpen(false) } }} className="shrink-0 cursor-pointer rounded-[12px] bg-orange-500 px-4 py-2.5 text-sm font-medium text-[#2a1500] transition hover:bg-orange-400">
+                    <button type="button" onClick={() => { const q = headerSearchQuery.trim(); if (q) { quickSearch(q); closeMenu() } }} className="min-h-11 shrink-0 cursor-pointer rounded-[12px] bg-orange-500 px-4 py-2.5 text-sm desktop:min-h-0 font-medium text-[#2a1500] transition hover:bg-orange-400">
                       {loading ? 'Searching…' : 'Search'}
                     </button>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="text-[13px] text-[#6a6a6f]">Popular</span>
+                    <span className="text-sm lg:text-[13px] text-[#6a6a6f]">Popular</span>
                     {['Jordan 1', 'Dunk Low', 'Yeezy 350', 'Travis Scott', 'Air Max 95', 'Air Force 1'].map((tag) => (
-                      <button key={tag} type="button" onClick={() => { quickSearch(tag); setSearchMenuOpen(false) }} className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/[0.08] bg-[#141416] px-3 py-1 text-[13px] text-[#8a8a8f] transition hover:border-white/[0.14] hover:text-[#f4f4f5]">
+                      <button key={tag} type="button" onClick={() => { quickSearch(tag); closeMenu() }} className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-white/[0.08] bg-[#141416] px-3 py-1 text-sm lg:text-[13px] desktop:min-h-0 text-[#8a8a8f] transition hover:border-white/[0.14] hover:text-[#f4f4f5]">
                         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-[#8a8a8f]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
                           <polyline points="17 6 23 6 23 12" />
@@ -743,46 +762,46 @@ function App() {
             </div>
 
             {user ? (
-            <div className="flex items-center gap-2">
-              {/* Wishlist — trigger pill + preview dropdown */}
-              <div className="relative" ref={wishlistMenuRef}>
-                <button type="button" onClick={() => { setSearchMenuOpen(false); setAccountMenuOpen(false); setWishlistMenuOpen((o) => !o) }} aria-haspopup="menu" aria-expanded={wishlistMenuOpen} aria-label="Wishlist" className="flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] px-3 py-1.5 text-[13px] text-[#f4f4f5] transition hover:border-white/[0.14]">
+            <div className="flex items-center gap-1 sm:gap-2">
+              {/* Wishlist: trigger + preview dropdown. A round icon with a count badge until lg, then a labelled pill */}
+              <div className="sm:relative" data-menu="wishlist">
+                <button type="button" onClick={() => toggleMenu('wishlist')} aria-haspopup="menu" aria-expanded={openMenu === 'wishlist'} aria-label="Wishlist" className="relative flex h-11 w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] text-[13px] lg:w-auto lg:px-3 desktop:h-auto desktop:py-1.5 text-[#f4f4f5] transition hover:border-white/[0.14]">
                   <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#8a8a8f]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                   </svg>
-                  <span className="hidden sm:inline">Wishlist</span>
-                  <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-orange-500 px-1.5 text-xs font-medium leading-5 text-[#2a1500]">{favorites.length}</span>
+                  <span className="hidden lg:inline">Wishlist</span>
+                  <span className="absolute -right-1 -top-1 inline-flex lg:static min-w-[1.25rem] items-center justify-center rounded-full bg-orange-500 px-1.5 text-xs font-medium leading-5 text-[#2a1500]">{favorites.length}</span>
                 </button>
 
-                {wishlistMenuOpen && (
-                  <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-white/[0.08] bg-[#141416] shadow-xl">
-                    <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+                {openMenu === 'wishlist' && (
+                  <div role="menu" className="panel-x panel-max-h absolute top-full z-50 mt-2 flex flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#141416] shadow-xl sm:left-auto sm:right-0 sm:w-80">
+                    <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3">
                       <span className="text-sm font-medium text-[#f4f4f5]">Wishlist</span>
                       <span className="text-xs text-[#8a8a8f]">{favorites.length} saved</span>
                     </div>
                     {favorites.length === 0 ? (
                       <div className="px-4 py-6 text-center text-sm text-[#8a8a8f]">No saved pairs yet</div>
                     ) : (
-                      <div className="max-h-80 overflow-auto p-1">
+                      <div className="min-h-0 overflow-auto overscroll-contain p-1 sm:max-h-80">
                         {favorites.map((fav) => (
                           <div key={fav.id} className="flex items-center gap-3 rounded-[10px] px-2 py-2 transition hover:bg-white/[0.04]">
                             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-white p-1">
                               {fav.image && <img src={fav.image} alt={fav.name} loading="lazy" className="h-full w-full object-contain" />}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="text-[10px] uppercase tracking-[0.08em] text-[#7a7a80]">{fav.brand}</div>
-                              <div className="truncate text-[13px] text-[#f4f4f5]">{fav.name}</div>
-                              <div className="text-[13px] font-medium text-[#f4f4f5]">${fav.lowest_price}</div>
+                              <div className="text-xs uppercase tracking-[0.08em] text-[#7a7a80] lg:text-[10px]">{fav.brand}</div>
+                              <div className="truncate text-sm text-[#f4f4f5] lg:text-[13px]">{fav.name}</div>
+                              <div className="text-sm font-medium text-[#f4f4f5] lg:text-[13px]">${fav.lowest_price}</div>
                             </div>
-                            <button type="button" onClick={() => toggleFavorite(fav)} aria-label="Remove from wishlist" className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8a8a8f] transition hover:bg-red-500/10 hover:text-red-400">
+                            <button type="button" onClick={() => toggleFavorite(fav)} aria-label="Remove from wishlist" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8a8a8f] transition hover:bg-red-500/10 hover:text-red-400 desktop:h-7 desktop:w-7">
                               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
                             </button>
                           </div>
                         ))}
                       </div>
                     )}
-                    <div className="border-t border-white/[0.08] p-1">
-                      <button type="button" onClick={() => { setWishlistMenuOpen(false); openProfile('favorites') }} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] px-3 py-2 text-sm font-medium text-orange-500 transition hover:bg-orange-500 hover:text-[#2a1500]">
+                    <div className="shrink-0 border-t border-white/[0.08] p-1">
+                      <button type="button" onClick={() => { closeMenu(); openProfile('favorites') }} className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] px-3 py-2 text-sm font-medium text-orange-500 transition hover:bg-orange-500 hover:text-[#2a1500] desktop:min-h-0">
                         View full wishlist
                       </button>
                     </div>
@@ -790,23 +809,23 @@ function App() {
                 )}
               </div>
 
-              {/* Account dropdown — trigger pill + menu (behavior unchanged) */}
-              <div className="relative" ref={accountMenuRef}>
-                <button type="button" onClick={() => { setSearchMenuOpen(false); setWishlistMenuOpen(false); setAccountMenuOpen((o) => !o) }} aria-haspopup="menu" aria-expanded={accountMenuOpen} className="flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] py-1 pl-1 pr-2 text-[13px] text-[#f4f4f5] transition hover:border-white/[0.14]">
-                  <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-500 text-[11px] font-medium uppercase leading-none text-[#2a1500]">
+              {/* Account dropdown: avatar only until lg, then avatar + name */}
+              <div className="sm:relative" data-menu="account">
+                <button type="button" onClick={() => toggleMenu('account')} aria-haspopup="menu" aria-expanded={openMenu === 'account'} aria-label="Account" className="flex h-11 w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] lg:w-auto lg:pl-1 lg:pr-2 desktop:h-auto desktop:py-1 text-[13px] text-[#f4f4f5] transition hover:border-white/[0.14]">
+                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-500 text-xs font-medium uppercase leading-none text-[#2a1500] lg:h-7 lg:w-7 lg:text-[11px]">
                     {(user.name ? user.name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') : user.email.split('@')[0].slice(0, 2)).toUpperCase()}
                     {user.photo && (
                       <img src={user.photo} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none' }} className="absolute inset-0 h-full w-full rounded-full object-cover" />
                     )}
                   </span>
-                  <span className="hidden sm:inline">{user.name ? user.name.trim().split(/\s+/)[0] : user.email.split('@')[0]}</span>
-                  <svg viewBox="0 0 24 24" className={`h-4 w-4 text-[#8a8a8f] transition-transform duration-200 ${accountMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <span className="hidden max-w-40 truncate lg:inline">{user.name ? user.name.trim().split(/\s+/)[0] : user.email.split('@')[0]}</span>
+                  <svg viewBox="0 0 24 24" className={`hidden h-4 w-4 text-[#8a8a8f] transition-transform duration-200 lg:block ${openMenu === 'account' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
 
-                {accountMenuOpen && (
-                  <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-white/[0.08] bg-[#141416] shadow-xl">
+                {openMenu === 'account' && (
+                  <div role="menu" className="panel-x panel-max-h absolute top-full z-50 mt-2 overflow-y-auto overscroll-contain rounded-xl border border-white/[0.08] bg-[#141416] shadow-xl sm:left-auto sm:right-0 sm:w-60">
                     {/* Identity */}
                     <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3">
                       <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-500 text-[13px] font-medium uppercase leading-none text-[#2a1500]">
@@ -822,14 +841,14 @@ function App() {
                     </div>
                     {/* Menu rows */}
                     <div className="p-1">
-                      <button type="button" role="menuitem" onClick={() => { setAccountMenuOpen(false); openProfile('favorites') }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm text-[#f4f4f5] transition hover:bg-orange-500 hover:text-[#2a1500]">
+                      <button type="button" role="menuitem" onClick={() => { closeMenu(); openProfile('favorites') }} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm text-[#f4f4f5] transition hover:bg-orange-500 hover:text-[#2a1500] desktop:min-h-0">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                           <circle cx="12" cy="7" r="4" />
                         </svg>
                         My account
                       </button>
-                      <button type="button" role="menuitem" onClick={() => { setAccountMenuOpen(false); openProfile('settings') }} className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm text-[#f4f4f5] transition hover:bg-orange-500 hover:text-[#2a1500]">
+                      <button type="button" role="menuitem" onClick={() => { closeMenu(); openProfile('settings') }} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm text-[#f4f4f5] transition hover:bg-orange-500 hover:text-[#2a1500] desktop:min-h-0">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <circle cx="12" cy="12" r="3" />
                           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -839,7 +858,7 @@ function App() {
                     </div>
                     {/* Divider + Log out */}
                     <div className="border-t border-white/[0.08] p-1">
-                      <button type="button" role="menuitem" onClick={handleSignOut} disabled={signingOut} className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-default disabled:opacity-60">
+                      <button type="button" role="menuitem" onClick={handleSignOut} disabled={signingOut} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-default disabled:opacity-60 desktop:min-h-0">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                           <polyline points="16 17 21 12 16 7" />
@@ -853,7 +872,7 @@ function App() {
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setShowAuthModal(true)} className="cursor-pointer rounded-[10px] bg-orange-500 px-4 py-2 text-sm font-medium text-[#2a1500] transition hover:bg-orange-400">
+            <button type="button" onClick={() => setShowAuthModal(true)} className="min-h-11 cursor-pointer whitespace-nowrap rounded-[10px] bg-orange-500 px-3 py-2 text-sm font-medium text-[#2a1500] transition hover:bg-orange-400 sm:px-4 desktop:min-h-0">
               Login / Sign Up
             </button>
           )}
