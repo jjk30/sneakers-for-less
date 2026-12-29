@@ -6,6 +6,8 @@
 @theme {
   --text-hero: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
   --text-hero--line-height: 1.15;
+  --text-product: clamp(1.375rem, 1.15rem + 1.1vw, 1.8rem);
+  --text-product--line-height: 1.2;
   --text-section: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
   --text-section--line-height: 1.3;
 }

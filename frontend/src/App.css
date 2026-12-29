@@ -185,29 +185,6 @@ body {
   color: #fff;
 }
 
-.sneaker-header {
-  display: flex;
-  gap: 30px;
-  margin-bottom: 30px;
-  flex-wrap: wrap;
-}
-
-.sneaker-image {
-  flex: 0 0 350px;
-  max-width: 100%;
-}
-
-.sneaker-image img {
-  width: 100%;
-  border-radius: 16px;
-  background: #fff;
-}
-
-.sneaker-details {
-  flex: 1;
-  min-width: 280px;
-}
-
 .sneaker-badges {
   display: flex;
   gap: 10px;
@@ -235,13 +212,6 @@ body {
 .preowned-tag {
   background: rgba(255, 193, 7, 0.2);
   color: #ffc107;
-}
-
-.sneaker-name {
-  font-size: 1.8rem;
-  font-weight: 700;
-  margin-bottom: 10px;
-  line-height: 1.2;
 }
 
 .colorway, .sku {
@@ -293,7 +263,6 @@ body {
 .results-list {
   background: rgba(20, 20, 20, 0.8);
   border-radius: 16px;
-  padding: 20px;
   border: 1px solid #333;
 }
 
@@ -305,17 +274,11 @@ body {
 }
 
 .result-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid #333;
   border-radius: 12px;
   margin-bottom: 12px;
   transition: all 0.2s;
-  flex-wrap: wrap;
-  gap: 15px;
   position: relative;
 }
 
@@ -337,18 +300,12 @@ body {
   color: #fff;
   padding: 4px 12px;
   border-radius: 4px;
-  font-size: 0.7rem;
   font-weight: 700;
 }
 
 .store-name {
   font-weight: 600;
   font-size: 1.1rem;
-  min-width: 120px;
-}
-
-.price-info {
-  text-align: center;
 }
 
 .price-info .price {
@@ -359,7 +316,6 @@ body {
 }
 
 .price-info .shipping {
-  font-size: 0.8rem;
   color: #888;
 }
 
@@ -898,12 +854,6 @@ body {
   color: white;
 }
 
-.product-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 25px;
-}
-
 .action-btn {
   padding: 14px 24px;
   border: none;
@@ -1043,19 +993,6 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-  .sneaker-header {
-    flex-direction: column;
-  }
-  
-  .sneaker-image {
-    flex: none;
-  }
-  
-  .result-card {
-    flex-direction: column;
-    text-align: center;
-  }
-  
   .profile-tabs {
     flex-direction: column;
   }
@@ -1067,10 +1004,6 @@ body {
   .alert-card {
     flex-direction: column;
     text-align: center;
-  }
-  
-  .product-actions {
-    flex-direction: column;
   }
   
   .action-btn {

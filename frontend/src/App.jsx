@@ -1126,16 +1126,16 @@ function App() {
                   </div>
                 ) : results.length > 0 && sneakerInfo ? (
                   <div>
-                    <div className="sneaker-header">
-                      {sneakerInfo.image && <div className="sneaker-image"><img src={sneakerInfo.image} alt={sneakerInfo.name} loading="lazy" /></div>}
-                      <div className="sneaker-details">
+                    <div className="mb-6 flex flex-col gap-5 sm:mb-[30px] sm:flex-row sm:gap-6 md:gap-[30px]">
+                      {sneakerInfo.image && <div className="aspect-[4/3] w-full shrink-0 self-start overflow-hidden rounded-2xl bg-white sm:aspect-square sm:w-60 md:w-[350px]"><img src={sneakerInfo.image} alt={sneakerInfo.name} loading="lazy" className="h-full w-full object-contain" /></div>}
+                      <div className="min-w-0 flex-1">
                         <div className="sneaker-badges">
                           <span className="brand-tag">{sneakerInfo.brand}</span>
                           {sneakerInfo.category && <span className="category-tag">{sneakerInfo.category}</span>}
                           {sneakerInfo.condition === 'pre-owned' && <span className="preowned-tag">Pre-Owned</span>}
                           {sneakerInfo.discount_percent > 0 && <span className="discount-tag">-{sneakerInfo.discount_percent}% OFF</span>}
                         </div>
-                        <h2 className="sneaker-name">{sneakerInfo.name}</h2>
+                        <h2 className="mb-2.5 text-product font-bold break-words">{sneakerInfo.name}</h2>
                         {sneakerInfo.colorway && <p className="colorway">{sneakerInfo.colorway}</p>}
                         {sneakerInfo.sku && <p className="sku">SKU: {sneakerInfo.sku}</p>}
                         <div className="price-summary">
@@ -1143,11 +1143,11 @@ function App() {
                           {sneakerInfo.retail_price && <div className="retail-price"><span className="label">Retail</span><span className="value">${sneakerInfo.retail_price}</span></div>}
                           {sneakerInfo.savings > 0 && <div className="savings-badge">Save ${sneakerInfo.savings}</div>}
                         </div>
-                        <div className="product-actions">
+                        <div className="mt-6 grid grid-cols-2 gap-3 sm:flex">
                           {(() => {
                             const saved = isFavorite(sneakerInfo.id)
                             return (
-                              <button type="button" onClick={() => toggleFavorite(sneakerInfo)} className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition ${saved ? 'border-orange-500 bg-orange-500 text-[#2a1500]' : 'border-orange-500/50 bg-[#121212] text-white hover:border-orange-500 hover:bg-[#1c1c1c]'}`}>
+                              <button type="button" onClick={() => toggleFavorite(sneakerInfo)} className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2.5 sm:px-4 desktop:min-h-0 text-sm font-medium transition ${saved ? 'border-orange-500 bg-orange-500 text-[#2a1500]' : 'border-orange-500/50 bg-[#121212] text-white hover:border-orange-500 hover:bg-[#1c1c1c]'}`}>
                                 <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${saved ? 'text-[#2a1500]' : 'text-orange-500'}`} fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                                 </svg>
@@ -1158,7 +1158,7 @@ function App() {
                           {(() => {
                             const alertOn = priceAlerts.some(a => a.id === sneakerInfo.id)
                             return (
-                              <button type="button" onClick={() => { const currentLowest = results[0].price; const raw = prompt('Enter target price for alert:', Math.floor(currentLowest * 0.9)); if (raw === null) return; const target = Number(raw); if (!Number.isFinite(target) || target <= 0 || target >= currentLowest) { window.alert(`Set a target below the current price ($${currentLowest}). You'll be emailed when it drops below your target.`); return; } addPriceAlert(sneakerInfo, target) }} className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition ${alertOn ? 'border-orange-500 bg-orange-500 text-[#2a1500]' : 'border-orange-500/50 bg-[#121212] text-white hover:border-orange-500 hover:bg-[#1c1c1c]'}`}>
+                              <button type="button" onClick={() => { const currentLowest = results[0].price; const raw = prompt('Enter target price for alert:', Math.floor(currentLowest * 0.9)); if (raw === null) return; const target = Number(raw); if (!Number.isFinite(target) || target <= 0 || target >= currentLowest) { window.alert(`Set a target below the current price ($${currentLowest}). You'll be emailed when it drops below your target.`); return; } addPriceAlert(sneakerInfo, target) }} className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2.5 sm:px-4 desktop:min-h-0 text-sm font-medium transition ${alertOn ? 'border-orange-500 bg-orange-500 text-[#2a1500]' : 'border-orange-500/50 bg-[#121212] text-white hover:border-orange-500 hover:bg-[#1c1c1c]'}`}>
                                 <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${alertOn ? 'text-[#2a1500]' : 'text-orange-500'}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                                   <path d="M13.73 21a2 2 0 0 1-3.46 0" />
@@ -1170,15 +1170,15 @@ function App() {
                         </div>
                       </div>
                     </div>
-                    <div className="results-list">
+                    <div className="results-list p-3 sm:p-5">
                       <h3 className="results-title">{results.length} stores compared</h3>
                       {results.map((item, idx) => (
-                        <div key={idx} className={`result-card ${idx === 0 ? 'best-deal' : ''}`}>
-                          {idx === 0 && <div className="best-label">BEST PRICE</div>}
-                          <div className="store-name">{item.store}</div>
-                          <div className="price-info"><span className="price">${item.price}</span><span className="shipping">{item.shipping} shipping</span></div>
+                        <div key={idx} className={`result-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 p-4 pt-5 sm:flex sm:justify-between sm:p-5 ${idx === 0 ? 'best-deal' : ''}`}>
+                          {idx === 0 && <div className="best-label text-xs lg:text-[0.7rem]">BEST PRICE</div>}
+                          <div className="store-name break-words sm:min-w-[120px]">{item.store}</div>
+                          <div className="price-info row-span-2 text-right sm:text-center"><span className="price">${item.price}</span><span className="shipping text-sm lg:text-[0.8rem]">{item.shipping} shipping</span></div>
                           <div className="condition">{item.condition}</div>
-                          <a href={item.url || '#'} target="_blank" rel="noopener noreferrer" className="view-btn">View Deal</a>
+                          <a href={item.url || '#'} target="_blank" rel="noopener noreferrer" className="view-btn col-span-2 mt-2 text-center sm:mt-0">View Deal</a>
                         </div>
                       ))}
                     </div>
