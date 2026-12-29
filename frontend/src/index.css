@@ -2,6 +2,14 @@
 /* In a layer below the utilities, so responsive Tailwind classes win over it. */
 @import "./App.css" layer(components);
 
+/* Type that scales smoothly with the screen. rem keeps it zoomable. */
+@theme {
+  --text-hero: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+  --text-hero--line-height: 1.15;
+  --text-section: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-section--line-height: 1.3;
+}
+
 /* Large screen driven by a mouse. Everything else (phones, tablets, touch
    laptops) keeps the 44px tap targets and 16px inputs. */
 @custom-variant desktop {
@@ -14,6 +22,12 @@
 @utility edge-x {
   padding-left: max(var(--edge, 1rem), env(safe-area-inset-left));
   padding-right: max(var(--edge, 1rem), env(safe-area-inset-right));
+}
+
+/* Product cards: 1 column below 360px, 2 on phones, 3 on tablets, 4 on laptops.
+   The page width is capped by its container, so cards never stretch. */
+@utility product-grid {
+  @apply grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 md:gap-5 xl:grid-cols-4;
 }
 
 /* Header panels on phones: span the screen with a side gap. */

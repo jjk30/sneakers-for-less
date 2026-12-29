@@ -13,7 +13,6 @@ body {
 
 .main {
   flex: 1;
-  padding: 30px 20px;
   max-width: 1200px;
   margin: 0 auto;
   width: 100%;
@@ -184,12 +183,6 @@ body {
 .sort-select option {
   background: #1a1a1a;
   color: #fff;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
 }
 
 .sneaker-header {
@@ -1037,12 +1030,6 @@ body {
   color: #888;
 }
 
-.deals-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1.25rem;
-}
-
 .no-deals {
   text-align: center;
   color: #888;
@@ -1128,18 +1115,9 @@ body {
     flex-direction: column;
     gap: 0.25rem;
   }
-  
-  .deals-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-  }
 }
 
-@media (max-width: 480px) {
-  .deals-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}/* =============================================
+/* =============================================
    ENHANCED AUTH MODAL STYLES - Clean & Modern
    ============================================= */
 

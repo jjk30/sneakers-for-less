@@ -118,9 +118,9 @@ function ProductCard({ product, isFav, onToggleFavorite, onCompare }) {
 
   return (
     <div className="flex flex-col overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#141416] transition hover:border-white/[0.14]">
-      {/* Image area — white bg, fixed aspect, contain */}
+      {/* Image area: white bg, fixed aspect, contain */}
       <div className="relative">
-        <div className="relative aspect-square w-full cursor-pointer bg-white p-5" onClick={onCompare}>
+        <div className="relative aspect-square w-full cursor-pointer bg-white p-4 md:p-5" onClick={onCompare}>
           {!imgLoaded && !imgError && (
             <div className="absolute inset-0 animate-pulse bg-neutral-200" />
           )}
@@ -142,19 +142,19 @@ function ProductCard({ product, isFav, onToggleFavorite, onCompare }) {
           )}
         </div>
 
-        {/* discount pill — top-left (guarded) */}
+        {/* discount pill, top-left (guarded) */}
         {product.discount_percent > 0 && (
-          <span className="absolute left-3 top-3 rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-medium text-[#2a1500]">
+          <span className="absolute left-3 top-3 rounded-full bg-orange-500 px-2 py-0.5 text-xs font-medium text-[#2a1500] lg:text-[11px]">
             -{product.discount_percent}%
           </span>
         )}
 
-        {/* wishlist heart — top-right, wired to existing toggleFavorite */}
+        {/* wishlist heart, top-right */}
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onToggleFavorite() }}
           aria-label={isFav ? 'Remove from wishlist' : 'Add to wishlist'}
-          className={`absolute right-3 top-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition ${
+          className={`absolute right-2 top-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition desktop:right-3 desktop:top-3 desktop:h-9 desktop:w-9 ${
             isFav
               ? 'bg-orange-500 text-[#2a1500]'
               : 'bg-black/55 text-white/90 hover:bg-black/70'
@@ -167,9 +167,9 @@ function ProductCard({ product, isFav, onToggleFavorite, onCompare }) {
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col gap-2 p-3.5">
-        <span className="text-[11px] uppercase tracking-[0.08em] text-[#7a7a80]">{product.brand}</span>
-        <h4 onClick={onCompare} className="line-clamp-2 min-h-[2.5rem] cursor-pointer text-sm font-normal leading-[1.3] text-[#eaeaec]">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 md:p-3.5">
+        <span className="text-xs uppercase tracking-[0.08em] text-[#7a7a80] lg:text-[11px]">{product.brand}</span>
+        <h4 onClick={onCompare} className="line-clamp-2 min-h-[2.5rem] cursor-pointer break-words text-sm font-normal leading-[1.3] text-[#eaeaec]">
           {product.name}
         </h4>
 
@@ -177,20 +177,20 @@ function ProductCard({ product, isFav, onToggleFavorite, onCompare }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-lg font-medium text-[#f4f4f5]">${product.lowest_price}</span>
           {product.retail_price > product.lowest_price && (
-            <span className="text-[13px] text-[#6a6a6f] line-through">${product.retail_price}</span>
+            <span className="text-sm text-[#6a6a6f] line-through lg:text-[13px]">${product.retail_price}</span>
           )}
-          {/* "Save $X" — optional: only when a dollar discount is actually present */}
+          {/* "Save $X" is optional: only when a dollar discount is actually present */}
           {product.discount > 0 && (
-            <span className="rounded-[6px] bg-[rgba(74,222,128,0.12)] px-1.5 py-0.5 text-[11px] text-[#4ade80]">
+            <span className="rounded-[6px] bg-[rgba(74,222,128,0.12)] px-1.5 py-0.5 text-xs text-[#4ade80] lg:text-[11px]">
               Save ${product.discount}
             </span>
           )}
         </div>
 
         {/* meta: Pre-Owned (only when applicable) + Verified */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {product.condition === 'pre-owned' && (
-            <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#8a8a8f]">
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-xs text-[#8a8a8f] lg:text-[11px]">
               Pre-Owned
             </span>
           )}
@@ -203,13 +203,13 @@ function ProductCard({ product, isFav, onToggleFavorite, onCompare }) {
           </span>
         </div>
 
-        {/* full-width outline "Compare prices" — existing onCompare action */}
+        {/* full-width outline "Compare prices" */}
         <button
           type="button"
           onClick={onCompare}
-          className="mt-auto flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-orange-500/50 py-2 text-sm font-medium text-orange-500 transition hover:bg-orange-500 hover:text-[#2a1500]"
+          className="mt-auto flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-orange-500/50 py-2 text-sm font-medium text-orange-500 transition hover:bg-orange-500 hover:text-[#2a1500] md:gap-2 desktop:min-h-0"
         >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 3 4 7l4 4" />
             <path d="M4 7h16" />
             <path d="m16 21 4-4-4-4" />
@@ -996,7 +996,7 @@ function App() {
               {favorites.length === 0 ? (
                 <div className="empty-state"><p>No favorites yet!</p><button onClick={goHome}>Browse Sneakers</button></div>
               ) : (
-                <div className="grid">
+                <div className="product-grid">
                   {favorites.map(fav => (
                     <ProductCard
                       key={fav.id}
@@ -1034,20 +1034,20 @@ function App() {
         </div>
       )}
 
-      <main className="main">
+      <main className="main edge-x py-6 sm:py-[30px] sm:[--edge:1.25rem]">
         {!showProfile && (
           <>
             {!hasSearched && (
-            <section className="mx-auto w-full max-w-2xl px-6 py-12 text-center sm:py-16">
+            <section className="mx-auto w-full max-w-2xl pb-10 pt-6 text-center sm:px-6 sm:py-16">
               {!hasSearched && (
                 <>
                   <p className="text-xs font-medium uppercase tracking-[0.12em] text-orange-500">10+ stores, one search</p>
-                  <h1 className="mx-auto mt-3 max-w-xl text-[30px] font-medium leading-[1.15] text-[#f4f4f5]">Find the lowest price on any sneaker.</h1>
+                  <h1 className="mx-auto mt-3 text-hero font-medium text-[#f4f4f5]">Find the lowest price on any sneaker.</h1>
                   <p className="mx-auto mt-3 max-w-md text-sm text-[#8a8a8f]">We compare StockX, GOAT, eBay, Flight Club and more, so you never overpay.</p>
                 </>
               )}
 
-              {/* Search — reuses searchQuery + handleSearch + handleKeyPress */}
+              {/* Search: reuses searchQuery + handleSearch + handleKeyPress */}
               <div className="mt-7 flex items-center gap-2">
                 <div className="relative flex-1">
                   <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6a6a6f]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1061,19 +1061,19 @@ function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    className="w-full rounded-[12px] border border-white/[0.08] bg-[#141416] py-3 pl-10 pr-3 text-sm text-[#f4f4f5] placeholder:text-[#6a6a6f] transition focus:border-white/[0.14] focus:outline-none"
+                    className="w-full rounded-[12px] border border-white/[0.08] bg-[#141416] py-3 pl-10 pr-3 text-base text-ellipsis text-[#f4f4f5] desktop:text-sm placeholder:text-[#6a6a6f] transition focus:border-white/[0.14] focus:outline-none"
                   />
                 </div>
-                <button type="button" onClick={handleSearch} className="shrink-0 cursor-pointer rounded-[12px] bg-orange-500 px-5 py-3 text-sm font-medium text-[#2a1500] transition hover:bg-orange-400">
+                <button type="button" onClick={handleSearch} className="min-h-11 shrink-0 cursor-pointer rounded-[12px] bg-orange-500 px-4 py-3 text-sm sm:px-5 font-medium text-[#2a1500] transition hover:bg-orange-400">
                   {loading ? 'Searching…' : 'Search'}
                 </button>
               </div>
 
-              {/* Popular chips — quiet pills; existing quickSearch behavior */}
+              {/* Popular chips: quiet pills; existing quickSearch behavior */}
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <span className="text-[13px] text-[#6a6a6f]">Popular</span>
+                <span className="text-sm lg:text-[13px] text-[#6a6a6f]">Popular</span>
                 {['Jordan 1', 'Dunk Low', 'Yeezy 350', 'Travis Scott', 'Air Max 95', 'Air Force 1'].map((tag) => (
-                  <button key={tag} type="button" onClick={() => quickSearch(tag)} className="cursor-pointer rounded-full border border-white/[0.08] bg-[#141416] px-3 py-1 text-[13px] text-[#8a8a8f] transition hover:border-white/[0.14] hover:text-[#f4f4f5]">{tag}</button>
+                  <button key={tag} type="button" onClick={() => quickSearch(tag)} className="min-h-11 cursor-pointer rounded-full border border-white/[0.08] bg-[#141416] px-3.5 py-1 text-sm text-[#8a8a8f] transition hover:border-white/[0.14] hover:text-[#f4f4f5] lg:px-3 lg:text-[13px] desktop:min-h-0">{tag}</button>
                 ))}
               </div>
             </section>
@@ -1082,9 +1082,9 @@ function App() {
             {error && <div className="error-message"><p>{error}</p></div>}
             {(selectedCategory || selectedBrand) && (
               <div className="mb-5 flex">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] px-3 py-1.5 text-[13px] text-[#8a8a8f]">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] pl-4 pr-2 text-sm text-[#8a8a8f] lg:text-[13px] desktop:px-3 desktop:py-1.5">
                   Showing: <span className="text-orange-500">{selectedCategory || selectedBrand}</span>
-                  <button type="button" onClick={goHome} aria-label="Clear filter" className="ml-1 inline-flex items-center gap-1 text-[#6a6a6f] transition hover:text-[#f4f4f5]">
+                  <button type="button" onClick={goHome} aria-label="Clear filter" className="ml-1 inline-flex min-h-11 items-center gap-1 px-2 text-[#6a6a6f] transition hover:text-[#f4f4f5] desktop:min-h-0 desktop:px-0">
                     Clear
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
                   </button>
@@ -1100,16 +1100,16 @@ function App() {
                   <div className="products-grid">
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                       <h3 className="text-sm text-[#8a8a8f]">{allProducts.length} products found</h3>
-                      <div className="flex items-center gap-2 text-[13px] text-[#8a8a8f]">
+                      <div className="flex items-center gap-2 text-sm text-[#8a8a8f] lg:text-[13px]">
                         <label htmlFor="sort-select">Sort by:</label>
-                        <select id="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="rounded-[10px] border border-white/[0.08] bg-[#141416] px-3 py-1.5 text-[13px] text-[#f4f4f5] transition focus:border-white/[0.14] focus:outline-none">
+                        <select id="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="rounded-[10px] border border-white/[0.08] bg-[#141416] px-3 py-1.5 text-base text-[#f4f4f5] transition focus:border-white/[0.14] focus:outline-none min-h-11 desktop:min-h-0 desktop:text-[13px]">
                           <option value="price-asc">Price: Low to High</option>
                           <option value="price-desc">Price: High to Low</option>
                           <option value="brand-asc">Brand (A-Z)</option>
                         </select>
                       </div>
                     </div>
-                    <div className="grid">
+                    <div className="product-grid">
                       {sortProducts(allProducts).map((product) => (
                         <ProductCard
                           key={product.id}
@@ -1192,7 +1192,7 @@ function App() {
                         {similar.length > 0 && (
                           <div className="mt-2">
                             <h3 className="mb-5 text-sm text-[#8a8a8f]">{fallback ? 'You might like' : 'Similar shoes you might like'}</h3>
-                            <div className="grid">
+                            <div className="product-grid">
                               {similar.map((product) => (
                                 <ProductCard
                                   key={product.id}
@@ -1217,13 +1217,13 @@ function App() {
                 <section className="mb-12">
                   <div className="mb-6">
                     <p className="text-xs font-medium uppercase tracking-[0.12em] text-orange-500">Limited time</p>
-                    <h2 className="mt-1 text-[20px] font-medium text-[#f4f4f5]">Hot deals</h2>
+                    <h2 className="mt-1 text-section font-medium text-[#f4f4f5]">Hot deals</h2>
                     <p className="mt-0.5 text-sm text-[#8a8a8f]">Biggest discounts right now</p>
                   </div>
                   {dealsLoading ? (
                     <div className="deals-loading"><div className="spinner"></div><p>Loading deals...</p></div>
                   ) : hotDeals.length > 0 ? (
-                    <div className="deals-grid">
+                    <div className="product-grid">
                       {hotDeals.map((deal) => (
                         <ProductCard
                           key={deal.id}
@@ -1241,8 +1241,8 @@ function App() {
 
                 {/* Shop by Category */}
                 <section className="mb-12">
-                  <h2 className="mb-5 text-[20px] font-medium text-[#f4f4f5]">Shop by Category</h2>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                  <h2 className="mb-5 text-section font-medium text-[#f4f4f5]">Shop by Category</h2>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                     {CATEGORY_IMAGES.map((cat) => (
                       <button key={cat.name} type="button" onClick={() => browseByCategory(cat.name)} className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[14px] border border-white/[0.08] transition hover:border-white/[0.14]">
                         <img src={cat.image} alt={cat.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -1255,14 +1255,14 @@ function App() {
 
                 {/* Popular Brands */}
                 <section className="mb-12">
-                  <h2 className="mb-5 text-[20px] font-medium text-[#f4f4f5]">Popular Brands</h2>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+                  <h2 className="mb-5 text-section font-medium text-[#f4f4f5]">Popular Brands</h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 xl:grid-cols-8">
                     {BRAND_LOGOS.map((brand) => (
                       <button key={brand.name} type="button" onClick={() => browseByBrand(brand.name)} className="flex cursor-pointer flex-col items-center gap-2 rounded-[12px] border border-white/[0.08] bg-[#141416] p-3 transition hover:border-white/[0.14]">
                         <div className="flex h-12 w-full items-center justify-center rounded-[8px] bg-[#f4f4f4]">
                           <img src={brand.logo} alt={brand.name} loading="lazy" className="max-h-[30px] max-w-[72%] object-contain" />
                         </div>
-                        <span className="text-[13px] text-[#8a8a8f]">{brand.name}</span>
+                        <span className="text-sm text-[#8a8a8f] lg:text-[13px]">{brand.name}</span>
                       </button>
                     ))}
                   </div>
@@ -1270,7 +1270,7 @@ function App() {
 
                 {/* How it works */}
                 <section className="mb-12">
-                  <h2 className="mb-5 text-[20px] font-medium text-[#f4f4f5]">How it works</h2>
+                  <h2 className="mb-5 text-section font-medium text-[#f4f4f5]">How it works</h2>
                   <div className="mx-auto grid max-w-3xl gap-8 sm:grid-cols-3">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <div className="flex h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-[rgba(249,115,22,0.12)] text-orange-500">
@@ -1278,7 +1278,7 @@ function App() {
                       </div>
                       <div>
                         <h3 className="text-sm font-medium text-[#eaeaec]">Search</h3>
-                        <p className="mt-0.5 text-xs text-[#8a8a8f]">Search or browse sneakers</p>
+                        <p className="mt-0.5 text-sm text-[#8a8a8f] lg:text-xs">Search or browse sneakers</p>
                       </div>
                     </div>
                     <div className="flex flex-col items-center gap-3 text-center">
@@ -1287,7 +1287,7 @@ function App() {
                       </div>
                       <div>
                         <h3 className="text-sm font-medium text-[#eaeaec]">Compare</h3>
-                        <p className="mt-0.5 text-xs text-[#8a8a8f]">Compare prices from 10+ stores</p>
+                        <p className="mt-0.5 text-sm text-[#8a8a8f] lg:text-xs">Compare prices from 10+ stores</p>
                       </div>
                     </div>
                     <div className="flex flex-col items-center gap-3 text-center">
@@ -1296,7 +1296,7 @@ function App() {
                       </div>
                       <div>
                         <h3 className="text-sm font-medium text-[#eaeaec]">Buy</h3>
-                        <p className="mt-0.5 text-xs text-[#8a8a8f]">Click to buy at the lowest price</p>
+                        <p className="mt-0.5 text-sm text-[#8a8a8f] lg:text-xs">Click to buy at the lowest price</p>
                       </div>
                     </div>
                   </div>
@@ -1307,9 +1307,9 @@ function App() {
         )}
       </main>
 
-      <footer className="border-t border-white/[0.07] px-6 py-8 text-center sm:px-10 lg:px-16">
+      <footer className="edge-x border-t border-white/[0.07] pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 text-center [--edge:1.5rem] sm:[--edge:2.5rem] lg:[--edge:4rem]">
         <p className="text-sm text-[#8a8a8f]">Comparing prices across StockX, GOAT, eBay, Flight Club, Soccer.com and more</p>
-        <p className="mt-2 text-xs text-[#6a6a6f]">© 2026 SneakersForLess. Not affiliated with any retailer.</p>
+        <p className="mt-2 text-sm text-[#6a6a6f] lg:text-xs">© 2026 SneakersForLess. Not affiliated with any retailer.</p>
       </footer>
     </div>
   )
