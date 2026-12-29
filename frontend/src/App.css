@@ -625,31 +625,20 @@ body {
 .profile-page {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 20px;
 }
 
 .profile-header {
   text-align: center;
-  margin-bottom: 40px;
 }
 
 .profile-header h2 {
   color: #fff;
-  font-size: 2rem;
   margin-bottom: 10px;
 }
 
 .profile-header p {
   color: #ff8c00;
   font-size: 1rem;
-}
-
-.profile-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 15px;
-  margin-bottom: 40px;
-  flex-wrap: wrap;
 }
 
 .profile-tabs button {
@@ -676,7 +665,6 @@ body {
 
 .empty-state {
   text-align: center;
-  padding: 80px 20px;
   color: #888;
 }
 
@@ -716,10 +704,6 @@ body {
   background: rgba(20, 20, 20, 0.9);
   border: 1px solid #333;
   border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
   transition: all 0.3s;
 }
 
@@ -730,13 +714,10 @@ body {
 .alert-card img {
   width: 80px;
   height: 80px;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 4px;
   border-radius: 12px;
   background: white;
-}
-
-.alert-info {
-  flex: 1;
 }
 
 .alert-info h4 {
@@ -773,13 +754,11 @@ body {
 .setting-item {
   background: rgba(20, 20, 20, 0.9);
   border: 1px solid #333;
-  padding: 25px;
   border-radius: 16px;
   margin-bottom: 15px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
   gap: 15px;
 }
 
@@ -791,13 +770,12 @@ body {
 
 .setting-item p {
   color: #666;
-  font-size: 0.85rem;
 }
 
 .toggle {
   position: relative;
   width: 50px;
-  height: 26px;
+  height: 44px;
 }
 
 .toggle input {
@@ -809,10 +787,11 @@ body {
 .slider {
   position: absolute;
   cursor: pointer;
-  top: 0;
+  /* 26px track centered in a 44px tap area */
+  top: 9px;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 9px;
   background: #333;
   border-radius: 26px;
   transition: 0.3s;
@@ -993,19 +972,6 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-  .profile-tabs {
-    flex-direction: column;
-  }
-  
-  .profile-tabs button {
-    width: 100%;
-  }
-  
-  .alert-card {
-    flex-direction: column;
-    text-align: center;
-  }
-  
   .action-btn {
     width: 100%;
   }

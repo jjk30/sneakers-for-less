@@ -987,17 +987,17 @@ function App() {
       )}
 
       {showProfile && user && (
-        <div className="profile-page">
-          <div className="profile-header"><h2><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: '0.4em' }} aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>My Account</h2><p>{user.email}</p></div>
-          <div className="profile-tabs">
-            <button className={profileTab === 'favorites' ? 'active' : ''} onClick={() => selectProfileTab('favorites')}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-0.125em', marginRight: '0.4em' }} aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>Favorites ({favorites.length})</button>
-            <button className={profileTab === 'alerts' ? 'active' : ''} onClick={() => selectProfileTab('alerts')}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-0.125em', marginRight: '0.4em' }} aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>Price Alerts ({priceAlerts.length})</button>
-            <button className={profileTab === 'settings' ? 'active' : ''} onClick={() => selectProfileTab('settings')}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-0.125em', marginRight: '0.4em' }} aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>Settings</button>
+        <div className="profile-page edge-x w-full py-5 sm:[--edge:1.25rem]">
+          <div className="profile-header mb-6 sm:mb-10"><h2 className="text-account"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: '0.4em' }} aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>My Account</h2><p className="wrap-anywhere">{user.email}</p></div>
+          <div className="profile-tabs mb-6 flex flex-col gap-2 sm:mb-10 sm:flex-row sm:justify-center sm:gap-[15px]">
+            <button className={`flex min-h-11 items-center justify-center ${profileTab === 'favorites' ? 'active' : ''}`} onClick={() => selectProfileTab('favorites')}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-0.125em', marginRight: '0.4em' }} aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>Favorites ({favorites.length})</button>
+            <button className={`flex min-h-11 items-center justify-center ${profileTab === 'alerts' ? 'active' : ''}`} onClick={() => selectProfileTab('alerts')}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-0.125em', marginRight: '0.4em' }} aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>Price Alerts ({priceAlerts.length})</button>
+            <button className={`flex min-h-11 items-center justify-center ${profileTab === 'settings' ? 'active' : ''}`} onClick={() => selectProfileTab('settings')}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-0.125em', marginRight: '0.4em' }} aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>Settings</button>
           </div>
           {profileTab === 'favorites' && (
             <div className="favorites-list">
               {favorites.length === 0 ? (
-                <div className="empty-state"><p>No favorites yet!</p><button onClick={goHome}>Browse Sneakers</button></div>
+                <div className="empty-state px-0 py-12 sm:px-5 sm:py-20"><p>No favorites yet!</p><button onClick={goHome}>Browse Sneakers</button></div>
               ) : (
                 <div className="product-grid">
                   {favorites.map(fav => (
@@ -1016,13 +1016,13 @@ function App() {
           {profileTab === 'alerts' && (
             <div className="alerts-list">
               {priceAlerts.length === 0 ? (
-                <div className="empty-state"><p>No price alerts set!</p><p className="hint">Set alerts on products to get notified when prices drop.</p></div>
+                <div className="empty-state px-0 py-12 sm:px-5 sm:py-20"><p>No price alerts set!</p><p className="hint">Set alerts on products to get notified when prices drop.</p></div>
               ) : (
                 priceAlerts.map(alert => (
-                  <div key={alert.id} className="alert-card">
+                  <div key={alert.id} className="alert-card flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap sm:gap-5 sm:p-5">
                     {alert.image && <img src={alert.image} alt={alert.name} loading="lazy" />}
-                    <div className="alert-info"><h4>{alert.name}</h4><p className="inline-flex items-center gap-1">Current: ${alert.currentPrice} <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg> Target: ${alert.targetPrice}</p></div>
-                    <button className="remove-alert" onClick={() => removePriceAlert(alert.id)}>Remove</button>
+                    <div className="alert-info min-w-0 flex-1"><h4 className="line-clamp-2 break-words">{alert.name}</h4><p className="inline-flex flex-wrap items-center gap-1">Current: ${alert.currentPrice} <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg> Target: ${alert.targetPrice}</p></div>
+                    <button className="remove-alert min-h-11 w-full sm:w-auto" onClick={() => removePriceAlert(alert.id)}>Remove</button>
                   </div>
                 ))
               )}
@@ -1030,8 +1030,8 @@ function App() {
           )}
           {profileTab === 'settings' && (
             <div className="settings-section">
-              <div className="setting-item"><div><h4>Email Notifications</h4><p>Get notified when prices drop on your alerts</p></div><label className="toggle"><input type="checkbox" checked={emailNotifications} onChange={(e) => updateEmailNotifications(e.target.checked)} /><span className="slider"></span></label></div>
-              <div className="setting-item"><div><h4>Account</h4></div><button className="danger-btn" onClick={handleSignOut} disabled={signingOut}>Logout</button></div>
+              <div className="setting-item p-4 sm:p-[25px]"><div className="min-w-0 flex-1"><h4>Email Notifications</h4><p className="text-sm lg:text-[0.85rem]">Get notified when prices drop on your alerts</p></div><label className="toggle shrink-0"><input type="checkbox" checked={emailNotifications} onChange={(e) => updateEmailNotifications(e.target.checked)} /><span className="slider"></span></label></div>
+              <div className="setting-item p-4 sm:p-[25px]"><div className="min-w-0 flex-1"><h4>Account</h4></div><button className="danger-btn" onClick={handleSignOut} disabled={signingOut}>Logout</button></div>
             </div>
           )}
         </div>
